@@ -1,0 +1,28 @@
+{
+  "title": "Estructuras de datos — tres direcciones visuales",
+  "brief": "Tres portadas animadas para una presentación en español, dirigida a principiantes y pensada para explicación en vivo o grabada. Solo exploración visual: el desarrollo de capítulos y de la ruta /presentaciones/data-structure espera la elección del usuario. Cada portada usa un escenario fijo 1920×1080 con escala uniforme. Prototipos autónomos con fallbacks de sistema documentados en design/system.md: no cargan fuentes externas ni reproducen exactamente las métricas de las familias de producción.",
+  "feature": "odd/tasks/data-structure-presentation.md",
+  "artboards": [
+    {
+      "file": "01-terminal-lab.html",
+      "title": "Terminal Lab",
+      "tradeoff": "La opción más sobria: tipografía monoespaciada, verde del sitio y un gran enlace entre nodos trazado una sola vez. Favorece claridad técnica y continuidad con el portfolio; tiene menos impacto lúdico y el título monoespaciado ocupa más espacio.",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "02-orbita-digital.html",
+      "title": "Órbita digital",
+      "tradeoff": "La más expresiva: núcleo tipográfico central, brackets y órbita escalonada de vocabulario 8-bit-orbit. Adaptación explícita a fondo y fucsia de Patrones, cian de Software Factory y fallbacks del sistema; no copia fuentes ni neones ajenos. Bloques encajan en una entrada finita de cuatro pasos. Mayor energía y recuerdo visual; menos neutralidad y menor carga didáctica en la portada.",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "03-mapa-estructural.html",
+      "title": "Mapa estructural",
+      "tradeoff": "La más conceptual: jerarquía editorial asimétrica, retícula Blueprint cian/ámbar y una lectura progresiva array → lista → árbol con los mismos datos. Son organizaciones alternativas, no un algoritmo de conversión. Explica la tesis desde el inicio; exige más atención al dibujo y ofrece menos espacio para ampliar el subtítulo.",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

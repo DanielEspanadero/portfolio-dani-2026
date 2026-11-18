@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-orbita-digital.html",
+  "handoffs": {
+    "02-orbita-digital.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-11-18T16:01:54.251Z",
+      "startedAt": "2026-11-18T16:02:04.606Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/data-structure-presentation.md",
+      "note": "Dirección híbrida aprobada: Órbita digital + diagramas de Mapa estructural."
+    }
+  }
+}

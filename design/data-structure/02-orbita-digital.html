@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estructuras de datos — Daniel Españadero</title>
+<style>
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* === ADAPTATION: 8-bit-orbit vocabulary, not its foreign palette or fonts ===
+   Patrones supplies dark/fuchsia/type roles; software-factory supplies cyan.
+   System-only fallbacks follow design/system.md; no Tektur/remote font dependency. */
+:root {
+    --stage-bg: #08060b; --slide-bg: #08060b;
+    --text: #fdf6fa; --muted: #b9a6b2; --pink: #ff2a85;
+    --pink-soft: rgba(255, 42, 133, .14); --line: rgba(255, 42, 133, .34);
+    --cyan: #94c9d2;
+    --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+.slide { color: var(--text); font-family: var(--sans); }
+h1, p { margin: 0; }
+:focus-visible { outline: 4px solid var(--cyan); outline-offset: 4px; }
+
+/* === COMPOSITION: central typographic nucleus inside a stepped digital orbit === */
+.author { position: absolute; top: 72px; left: 96px; font: 24px var(--mono); }
+.folio { position: absolute; right: 96px; top: 72px; color: var(--muted); font: 24px var(--mono); }
+.orbit { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.orbit .track { fill: none; stroke: var(--line); stroke-width: 4; }
+.orbit .bracket { fill: none; stroke: var(--cyan); stroke-width: 8; }
+.orbit .block { fill: var(--pink); }
+.orbit .cyan { fill: var(--cyan); }
+h1 { position: absolute; top: 296px; left: 300px; width: 1320px; text-align: center; font-size: 172px; line-height: .98; font-weight: 800; letter-spacing: -8px; }
+h1 span { display: block; color: var(--pink); text-shadow: 4px 4px var(--slide-bg), 8px 8px var(--cyan); }
+.subtitle { position: absolute; top: 712px; left: 490px; width: 940px; text-align: center; font-size: 34px; line-height: 1.4; }
+.orbit-label { position: absolute; padding: 12px 24px; background: var(--slide-bg); font: 24px var(--mono); color: var(--cyan); }
+.store { top: 184px; left: 320px; }
+.connect { top: 840px; left: 1252px; color: var(--pink); }
+.sequence { position: absolute; bottom: 72px; left: 96px; display: flex; gap: 0; font: 26px var(--mono); }
+.sequence span { width: 64px; height: 56px; display: grid; place-items: center; border: 2px solid var(--cyan); border-right: 0; }
+.sequence span:last-child { border-right: 2px solid var(--cyan); color: var(--cyan); }
+.footer { position: absolute; bottom: 82px; right: 96px; font: 24px var(--mono); color: var(--muted); }
+
+/* === MOTION: pixel blocks dock at meaningful positions in two finite steps === */
+.dock { animation: dock .8s steps(4, end) both; }
+.dock-late { animation-delay: .25s; }
+@keyframes dock { from { transform: translateY(-64px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+</style>
+</head>
+<body>
+<main class="deck-viewport" aria-label="Presentación: Estructuras de datos">
+<div class="deck-stage">
+<section class="slide active" aria-labelledby="title" aria-describedby="subtitle">
+    <header><p class="author">Daniel Españadero</p><p class="folio">01</p></header>
+    <svg class="orbit" viewBox="0 0 1920 1080" aria-hidden="true">
+        <path class="track" d="M240 432 V264 H304 V208 H1552 V264 H1680 V752 H1616 V864 H368 V816 H240 V648"/>
+        <path class="bracket" d="M272 344 H224 V424 M1648 344 H1696 V424 M272 656 H224 V576 M1648 656 H1696 V576"/>
+        <g class="dock"><path class="block" d="M1424 168 H1488 V200 H1520 V264 H1456 V232 H1424 Z"/><rect class="cyan" x="1528" y="280" width="24" height="24"/></g>
+        <g class="dock dock-late"><path class="cyan" d="M336 800 H400 V832 H432 V896 H368 V864 H336 Z"/><rect class="block" x="288" y="768" width="24" height="24"/></g>
+        <path class="track" d="M96 144 H1824 M96 920 H1824"/>
+    </svg>
+    <p class="orbit-label store">[ guardar ]</p>
+    <h1 id="title">Estructuras<span>de datos</span></h1>
+    <p class="subtitle" id="subtitle">Organizar la información cambia<br>lo que puedes hacer con ella.</p>
+    <p class="orbit-label connect">[ conectar ]</p>
+    <div class="sequence" role="img" aria-label="Array con los valores 8, 3 y 5"><span>8</span><span>3</span><span>5</span></div>
+    <footer class="footer">El orden también es una decisión.</footer>
+</section>
+</div>
+</main>
+<script>
+/* === STAGE FIT: preserve the pixel geometry on every viewport === */
+const stage = document.querySelector('.deck-stage');
+function fitStage() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `translate(${(window.innerWidth - 1920 * scale) / 2}px, ${(window.innerHeight - 1080 * scale) / 2}px) scale(${scale})`;
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+</script>
+</body>
+</html>
