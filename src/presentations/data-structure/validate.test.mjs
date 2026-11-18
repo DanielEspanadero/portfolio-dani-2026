@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('online and offline preserve identical inline assets and shared shell SEO', () => {
   const slides = read('../../content/data-structure/slides.html');
   const css = read('./deck.css');
-  const controller = inlineModules(read('../shared/player.js'), read('./notes.mjs'));
+  const controller = inlineModules(read('../shared/player.js'), read('./notes.mjs'), read('./motion.mjs'));
   const online = renderPresentation({ slides, css, controller });
   const offline = renderPresentation({ slides, css, controller, offline: true });
   for (const html of [online, offline]) {
@@ -32,13 +32,13 @@ test('online and offline preserve identical inline assets and shared shell SEO',
 for (const [chapter, minimum] of [
   ['03 / Pila', 2], ['04 / Cola', 2],
   ['04b / Cola de prioridad', 1], ['05 / Tabla hash', 3],
-  ['06 / Árbol', 2], ['07 / Heap', 3], ['08 / Grafo', 3], ['Cierre', 2],
+  ['06 / Árbol', 5], ['07 / Heap', 6], ['08 / Grafo', 7], ['Cierre', 4],
 ]) {
   test(`${chapter}: appended slides preserve diagram and presenter contracts`, () => {
     const source = read('../../content/data-structure/slides.html');
     const sections = [...source.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(match => match[0]);
     const members = sections.filter(section => section.includes(`data-chapter="${chapter}"`));
-    assert.ok(members.length === minimum, `expected ${minimum} slides for ${chapter}, got ${members.length}`);
+    assert.ok(members.length >= minimum, `expected at least ${minimum} slides for ${chapter}, got ${members.length}`);
     assert.ok(source.indexOf(`data-chapter="${chapter}"`) > source.lastIndexOf('data-chapter="02 / Lista enlazada"'));
     const ids = [...source.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length, 'IDs must stay unique across appended chapters');
@@ -53,14 +53,107 @@ for (const [chapter, minimum] of [
   });
 }
 
-test('catalog card declares the real final slide total and audience', () => {
+test('catalog count, folios and chapter numbering agree with the real deck', () => {
   const source = read('../../content/data-structure/slides.html');
   const count = [...source.matchAll(/\bdata-slide\b/g)].length;
   const catalog = read('../../pages/presentaciones/index.astro');
   const card = catalog.match(/\{\s*href: '\/presentaciones\/data-structure\/',[\s\S]*?\n  \}/)?.[0];
   assert.ok(card, 'missing data-structure catalog card');
-  assert.ok(card.includes(`meta: ['${count} diapositivas', 'Principiantes', 'En vivo']`));
+  assert.ok(card.includes(`'${count} diapositivas'`), `catalog count must equal ${count}`);
+  const sections = [...source.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(match => match[0]);
+  sections.forEach((section, index) => assert.equal(Number(section.match(/class="folio">(\d+)/)[1]), index + 1, 'contiguous folios'));
+  const chapters = [...new Set(sections.map(section => section.match(/data-chapter="([^"]+)"/)[1]))];
+  assert.deepEqual(chapters, ['Estructuras de datos', 'Fundamentos', '01 / Array', '02 / Lista enlazada', '03 / Pila', '04 / Cola', '04b / Cola de prioridad', '05 / Tabla hash', '06 / Árbol', '07 / Heap', '08 / Grafo', 'Cierre']);
+  assert.match(card, /'Principiantes', 'En vivo'/);
   assert.ok(card.includes("title: 'Estructuras de datos'"));
+});
+
+const motionSections = () => [...read('../../content/data-structure/slides.html').matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(match => match[0]);
+const motionChapters = ['Fundamentos', '01 / Array', '02 / Lista enlazada', '03 / Pila', '04 / Cola', '04b / Cola de prioridad', '05 / Tabla hash', '06 / Árbol', '07 / Heap', '08 / Grafo', 'Cierre'];
+
+test('each reworked teaching slide has a looping diagram', () => {
+  for (const section of motionSections().filter(section => motionChapters.some(chapter => section.includes(`data-chapter="${chapter}"`)))) {
+    assert.match(section, /data-motion="[^"]+"/, section.match(/id="([^"]+)"/)[1]);
+  }
+});
+test('each motion script has at least three ordered steps', () => {
+  const blocks = motionSections().filter(section => section.includes('data-motion='));
+  assert.ok(blocks.length > 0, 'no motion scripts');
+  for (const section of blocks) {
+    for (const match of section.matchAll(/<figure\b[^>]*class="[^"]*motion-scene[^>]*>[\s\S]*?<\/figure>/g)) {
+      const scene = match[0];
+      assert.match(scene, /data-motion="[^"]+"/);
+      assert.match(scene, /data-motion-final="[^"]+"/);
+      assert.ok([...scene.matchAll(/data-motion-step=/g)].length >= 3, 'scene has fewer than three steps');
+    }
+    assert.ok([...section.matchAll(/data-motion-step=/g)].length >= 3, 'fewer than three steps');
+  }
+});
+test('motion steps reference semantic nodes in their own diagram', () => {
+  const blocks = motionSections().filter(section => section.includes('data-motion='));
+  assert.ok(blocks.length > 0, 'no motion scripts');
+  for (const block of blocks) {
+    const ids = [...block.matchAll(/data-motion-id="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const step of block.matchAll(/data-motion-step="([^"]+)"/g)) {
+      for (const id of step[1].split(/\s+/)) assert.ok(ids.includes(id), `missing motion node ${id}`);
+    }
+  }
+});
+test('every motion diagram declares an understandable reduced-motion final state', () => {
+  const blocks = motionSections().filter(section => section.includes('data-motion='));
+  assert.ok(blocks.length > 0, 'no motion scripts');
+  for (const block of blocks) assert.match(block, /data-motion-final="[^"]+"/);
+});
+
+test('chips are the only narration: no duplicated status node or writer', () => {
+  assert.doesNotMatch(read('../../content/data-structure/slides.html'), /data-motion-status/);
+  assert.doesNotMatch(read('./motion.mjs'), /data-motion-status|status\.textContent/);
+});
+
+test('every analogy is a scene; reworked analogies draw an everyday place', () => {
+  for (const section of motionSections().filter(section => /class="slide chapter-opener"/.test(section))) {
+    assert.match(section, /class="motion-scene/);
+    assert.match(section, /data-motion-final="[^"]+"/);
+    assert.ok([...section.matchAll(/data-motion-step=/g)].length >= 3);
+    assert.match(section, /<svg class="everyday-scene(?: [^"]+)?"/);
+  }
+});
+
+test('remaining hierarchy chapters remove miniature state-card scenes', () => {
+  for (const section of motionSections().filter(section => /data-chapter="(?:06|07|08) /.test(section))) {
+    assert.doesNotMatch(section, /class="(?:branch-scene|descent-rail|inorder-scene|build-states)"/);
+  }
+});
+
+test('build-heap moves five tree values rather than switching array cards', () => {
+  const section = motionSections().find(section => section.includes('id="heap-build"'));
+  assert.match(section, /class="everyday-scene build-tree"/);
+  assert.equal([...section.matchAll(/<circle /g)].length, 5);
+  assert.equal([...section.matchAll(/data-state="is-moved"/g)].length, 3);
+});
+
+test('heap analogy draws four separate parent-child edges and branch minima, not matches', () => {
+  const section = motionSections().find(section => section.includes('id="heap-tournament"'));
+  const edges = [...section.matchAll(/<path class="heap-edge place-outline" d="([^"]+)"/g)].map(match => match[1]);
+  // One edge per parent->child relationship. A tournament bracket would join the two
+  // leaves with a horizontal segment; every real heap edge must drop vertically.
+  assert.equal(edges.length, 4);
+  for (const edge of edges) {
+    const [, startY, endY] = edge.match(/M\d+ (\d+) L\d+ (\d+)/).map(Number);
+    assert.ok(Math.abs(endY - startY) >= 5, `edge "${edge}" must drop to its child, not join siblings horizontally`);
+  }
+  assert.match(section, /cada casilla = el menor de su rama/);
+  assert.doesNotMatch(section, /vence|vencer|ELIMINATORIAS|ganar a tus hijos/i);
+});
+
+test('hash model draws numbered niches, a landing entry and a read-back value', () => {
+  const section = motionSections().find(section => section.includes('id="hash-model"'));
+  assert.match(section, /<svg class="everyday-scene hash-wall"/);
+  assert.equal([...section.matchAll(/class="hash-niche"/g)].length, 4);
+  assert.match(section, /data-motion-id="bucket-one"/);
+  assert.match(section, /data-motion-step="hash-value"/);
+  assert.doesNotMatch(section, /class="motion-rail"/);
 });
 
 // Minimal public DOM facade: events and visible copy, not implementation storage.

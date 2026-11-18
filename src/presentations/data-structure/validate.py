@@ -10,10 +10,10 @@ APPENDED_CHAPTERS = {
     '04 / Cola': 2,
     '04b / Cola de prioridad': 1,
     '05 / Tabla hash': 3,
-    '06 / Árbol': 2,
-    '07 / Heap': 3,
-    '08 / Grafo': 3,
-    'Cierre': 2,
+    '06 / Árbol': 5,
+    '07 / Heap': 6,
+    '08 / Grafo': 7,
+    'Cierre': 4,
 }
 
 
@@ -25,6 +25,8 @@ class Slides(HTMLParser):
         self.headings = []
         self.current = None
         self.diagrams = []
+        self.motions = []
+        self.motion = None
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
@@ -38,6 +40,20 @@ class Slides(HTMLParser):
             assert 60 <= count <= 110, f"{attrs['id']}: {count} note words"
             self.slides.append(attrs)
             self.current = attrs
+        if 'motion-scene' in attrs.get('class', '').split():
+            assert 'data-motion' in attrs, 'scene missing ordered motion script'
+            assert attrs.get('data-motion-final'), 'scene missing final state'
+        if 'data-motion' in attrs:
+            assert self.motion is None, 'nested motion block'
+            assert attrs.get('aria-label'), 'motion needs final state and operation label'
+            assert attrs.get('data-motion-final'), 'missing reduced-motion final state'
+            self.motion = {'slide': self.current, 'ids': [], 'steps': [], 'tag': tag}
+            self.motions.append(self.motion)
+        if self.motion:
+            if 'data-motion-id' in attrs:
+                self.motion['ids'].append(attrs['data-motion-id'])
+            if 'data-motion-step' in attrs:
+                self.motion['steps'].append(attrs['data-motion-step'].split())
         if tag in ('figure', 'svg') and attrs.get('aria-label') and self.current:
             self.diagrams.append(self.current)
         if tag in ('h1', 'h2'):
@@ -47,11 +63,33 @@ class Slides(HTMLParser):
             assert not re.match(r'(https?:)?//', attrs.get(key, '')), 'external resource'
 
 
+    def handle_endtag(self, tag):
+        if self.motion and tag == self.motion['tag']:
+            self.motion = None
+
+
 def structure():
     parser = Slides()
     source = Path('src/content/data-structure/slides.html').read_text()
     parser.feed(source)
-    assert len(parser.slides) >= 8, 'expected speaker-led introduction and two chapters'
+    assert len(parser.slides) >= 52, 'expected split beginner teaching beats'
+    assert 'data-motion-status' not in source, 'chips must be the only narration: duplicate status node'
+    assert 'data-motion-status' not in (ROOT / 'motion.mjs').read_text(), 'motion must update chips only'
+    sections = re.findall(r'<section\b[^>]*>[\s\S]*?</section>', source)
+    for section in sections:
+        if 'chapter-opener' in section:
+            assert 'class="motion-scene' in section, 'analogy missing scene'
+            assert 'data-motion-final=' in section and 'data-motion-step=' in section, 'analogy missing final state or steps'
+            assert re.search(r'<svg class="everyday-scene(?: [^"]+)?"', section), 'analogy must draw an everyday place'
+        if re.search(r'data-chapter="(?:06|07|08) /', section):
+            assert not re.search(r'class="(?:branch-scene|descent-rail|inorder-scene|build-states)"', section), 'legacy miniature scene'
+        if 'id="heap-build"' in section:
+            assert 'class="everyday-scene build-tree"' in section, 'build-heap must move tree values, not state cards'
+    folios = re.findall(r'class="folio">(\d+)', source)
+    assert [int(folio) for folio in folios] == list(range(1, len(parser.slides) + 1)), 'folio drift'
+    catalog = Path('src/pages/presentaciones/index.astro').read_text()
+    card = re.search(r"href: '/presentaciones/data-structure/',(.*?)accent:", catalog, re.S).group(1)
+    assert f"'{len(parser.slides)} diapositivas'" in card, 'stale catalog count'
     assert len(parser.ids) == len(set(parser.ids)), 'duplicate id'
     assert sum(tag == 'h1' for tag, _, _ in parser.headings) == 1, 'exactly one h1'
     for index, slide in enumerate(parser.slides):
@@ -62,18 +100,26 @@ def structure():
     previous = chapters.index('02 / Lista enlazada')
     for chapter, minimum in APPENDED_CHAPTERS.items():
         members = [slide for slide in parser.slides if slide['data-chapter'] == chapter]
-        assert len(members) == minimum, f'{chapter}: expected at least {minimum} diagram slides'
+        assert len(members) >= minimum, f'{chapter}: expected at least {minimum} diagram slides'
         assert all(any(diagram is slide for diagram in parser.diagrams) for slide in members), f'{chapter}: missing labelled diagram'
         first = chapters.index(chapter)
         assert first > previous, f'{chapter}: chapter order'
         previous = max(i for i, value in enumerate(chapters) if value == chapter)
+    motion_chapters = {'Fundamentos', '01 / Array', '02 / Lista enlazada', '03 / Pila', '04 / Cola', '04b / Cola de prioridad', '05 / Tabla hash', '06 / Árbol', '07 / Heap', '08 / Grafo', 'Cierre'}
+    for slide in parser.slides:
+        if slide['data-chapter'] in motion_chapters:
+            assert any(motion['slide'] is slide for motion in parser.motions), f"{slide['id']}: missing motion"
+    for motion in parser.motions:
+        assert len(motion['steps']) >= 3, 'motion needs at least three ordered steps'
+        assert len(motion['ids']) == len(set(motion['ids'])), 'duplicate motion id'
+        assert all(target in motion['ids'] for step in motion['steps'] for target in step), 'unknown motion target'
     css = (ROOT / 'deck.css').read_text()
     base = Path('src/presentations/software-factory/viewport-base.css').read_text()
     assert base in css, 'complete viewport base missing'
     for value in ('#08060b', '#ff2a85', '#94c9d2', '.step-pending', 'prefers-reduced-motion'):
         assert value in css, value
     assert not re.search(r'https?://', source), 'external URL in slides'
-    for path in ('document.ts', 'render.mjs', 'notes.mjs'):
+    for path in ('document.ts', 'render.mjs', 'notes.mjs', 'motion.mjs'):
         assert (ROOT / path).is_file(), path
     route = Path('src/pages/presentaciones/data-structure')
     assert 'export const prerender = true' in (route / 'index.astro').read_text()
