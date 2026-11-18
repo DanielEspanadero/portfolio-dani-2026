@@ -258,6 +258,382 @@ code { font-family: var(--mono); }
 .deck-ready .step-pending { visibility: hidden; opacity: 0; pointer-events: none; }
 .slide.active [data-step]:not(.step-pending) .dock { animation: dock .65s steps(4, end) 1 both; }
 @keyframes dock { from { transform: translateY(-32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+/* === LOOPING TEACHING GRAMMAR: big markers, explicit verbs, stable text === */
+.motion-scene { position: relative; padding: 18px 0; }
+.motion-rail { display: flex; align-items: center; gap: 26px; min-height: 220px; padding: 36px 0; }
+.motion-node { position: relative; width: 210px; display: grid; align-content: center; justify-items: center; gap: 10px; flex: 0 0 210px; min-height: 140px; padding: 18px; border: 3px solid var(--cyan); border-radius: 12px; background: var(--stage-bg); font: 40px/1.2 var(--mono); transition: transform .6s ease, opacity .5s, border-color .3s; }
+.motion-node small { font: 25px/1.3 var(--sans); color: var(--cyan); text-align: center; }
+.motion-node::after { content: ''; position: absolute; top: -46px; left: calc(50% - 22px); width: 44px; height: 34px; clip-path: polygon(0 0, 100% 0, 50% 100%); background: var(--pink); opacity: 0; }
+[data-motion-id].is-visiting, [data-motion-id].is-active { border-color: var(--pink); outline: 5px solid var(--pink); outline-offset: 7px; }
+.motion-node.is-visiting::after, .motion-node.is-active::after, .motion-node.is-compared::after { opacity: 1; }
+[data-motion-id].is-compared { border-style: dashed; border-color: var(--pink); box-shadow: inset 0 -10px var(--pink); }
+.motion-node.is-moved { transform: translate(var(--move-x, 0px), var(--move-y, -54px)); border-color: var(--pink); box-shadow: 0 8px 0 var(--soft); }
+.motion-node.is-removed { transform: translateY(-100px); opacity: .2; border-style: dashed; }
+.motion-node.is-removed::before { content: '✓ fuera'; font: 26px var(--mono); color: var(--cyan); }
+.motion-link { font: 64px var(--mono); color: var(--cyan); display: inline-block; transform-origin: left; transition: transform .6s, opacity .4s; }
+.motion-link.is-active { transform: scaleX(1.3); color: var(--pink); outline: 0; }
+.motion-link.is-moved { transform: scaleX(1); color: var(--pink); }
+.deck-ready [data-motion="list-link-draw"] .motion-link:not(.is-moved) { opacity: 0; transform: scaleX(0); }
+.deck-ready [data-motion="list-link-draw"] [data-motion-id="added-seven"]:not(.is-moved) { transform: translateY(75px); }
+.motion-token { display: inline-block; transition: transform .6s ease; }
+.deck-ready .motion-token:not(.is-moved) { transform: translateY(-90px); }
+.motion-token.is-moved { transform: translateY(0); }
+.motion-script { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.motion-script span { border: 2px solid var(--line); padding: 12px 18px; font: 24px/1.4 var(--mono); color: var(--muted); }
+.motion-script .is-current { border-color: var(--pink); color: var(--text); box-shadow: inset 0 -4px var(--pink); }
+.motion-stack .motion-rail { flex-direction: column-reverse; align-items: flex-start; gap: 8px; padding: 0; min-height: 290px; }
+.motion-stack .motion-node { flex-basis: auto; width: 380px; min-height: 70px; padding: 8px 24px; grid-auto-flow: column; }
+.scene-plates .motion-node { border-radius: 50%; border-bottom-width: 12px; }
+.scene-drawers .motion-node { border-radius: 0; border-bottom-width: 12px; }
+.scene-drawers .motion-node small::before { content: '▰ '; }
+.scene-beads .motion-node { border-radius: 50%; min-height: 180px; flex-basis: 180px; }
+.scene-people .motion-node { border-radius: 64px 64px 8px 8px; padding-top: 36px; }
+.scene-people .motion-node::before { content: '●'; color: var(--cyan); font-size: 42px; position: absolute; top: -36px; }
+.scene-lockers .motion-node { border-radius: 0; min-height: 200px; border-top-width: 12px; }
+/* The closing is a statement, not a small rail: three tall cases own the band. */
+.composition .scene-closing .motion-rail { justify-content: center; gap: 84px; padding: 0; height: 540px; min-height: 540px; }
+.composition .scene-closing .motion-node { flex: 0 0 400px; width: 400px; min-height: 500px; font-size: 104px; border-width: 4px; }
+.composition .scene-closing .motion-node small { font-size: 32px; }
+/* Only the case being discussed looks selected; earlier cases stay neutral. */
+/* Only the case under discussion is highlighted; any residual state stays neutral. */
+.composition .scene-closing .motion-node {
+  border-color: var(--cyan); border-style: solid; outline: none; box-shadow: none;
+}
+.composition .scene-closing .motion-node.is-active {
+  border-color: var(--pink); outline: 5px solid var(--pink); outline-offset: 7px;
+}
+.scene-lockers .motion-node small::before { content: '▥ '; }
+.motion-scene + .explanation { margin-top: 16px; }
+/* Insert right-to-left without overwriting the source. The new value waits for its turn. */
+.deck-ready [data-motion="array-shift"] [data-motion-id="insert-seven"]:not(.is-active) { opacity: 0; }
+body:not(.deck-ready) [data-motion-id="shift-three"] { transform: translateX(236px); }
+body:not(.deck-ready) [data-motion-id="shift-five"] { transform: translateX(236px); }
+/* Nodes fit narrow split columns without shrinking the projected type. */
+.split .motion-node { flex-basis: 190px; }
+.split .motion-rail { gap: 18px; }
+.split .motion-stack .motion-node { flex-basis: auto; }
+.motion-cursor { position: absolute; left: 0; top: 0; z-index: 2; font: 48px/1 var(--mono); color: var(--pink); pointer-events: none; transition: transform .65s ease-in-out; }
+[data-motion-ready] .motion-node::after { display: none; }
+.chapter-map .motion-script { grid-column: 1 / -1; border-top: 0; padding: 0; margin-top: 0; }
+.chapter-map .motion-script span { margin: 0; }
+.motion-stack .motion-script { margin-top: 12px; }
+.motion-cost { position: absolute; top: 0; right: 0; width: 700px; }
+.motion-cost .costs { font-size: 28px; }
+.chapter-opener .eyebrow { font-size: 42px; letter-spacing: .06em; }
+.chapter-opener::after { width: 44px; height: 120px; }
+.slide.active .slide-heading { animation: beat-in .65s ease both; }
+.slide.active .composition { animation: beat-in .7s ease .12s both; }
+.slide.active .slide-footer { animation: beat-in .7s ease .25s both; }
+.cover.active .orbit .track { stroke-dasharray: 160 30; animation: orbit-travel 12s linear infinite; }
+.cover.active .orbit .block, .cover.active .orbit .cyan { animation: aura-breathe 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes beat-in { from { opacity: 0; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+@keyframes orbit-travel { to { stroke-dashoffset: -380; } }
+@keyframes aura-breathe { to { filter: drop-shadow(0 0 22px var(--pink)); transform: scale(1.12); } }
+@media print { .motion-node { transform: none !important; opacity: 1 !important; } }
+/* === TREE / HEAP / NETWORK SCENES: same 800ms script, spatial relationships === */
+.branch-scene, .index-tree, .swap-tree { position: relative; width: 760px; height: 355px; margin: 0 auto; }
+.branch-scene .motion-node, .index-tree .motion-node, .swap-tree .motion-node { position: absolute; width: 190px; min-height: 90px; padding: 8px; font-size: 36px; }
+.branch-scene .root, .index-tree .root, .swap-tree .root { left: 340px; top: 0; }
+.branch-scene .left, .index-tree .left, .swap-tree .left { left: 170px; top: 115px; }
+.branch-scene .right, .index-tree .right, .swap-tree .right { left: 510px; top: 115px; }
+.branch-scene .leaf, .index-tree .leaf, .swap-tree .leaf { left: 0; top: 230px; }
+.branch-scene .leaf { left: 340px; }
+.index-tree .last { left: 340px; top: 230px; }
+.branch-scene::before, .index-tree::before, .swap-tree::before { content: ''; position: absolute; left: 260px; top: 55px; width: 350px; height: 180px; border-top: 3px solid var(--cyan); border-left: 3px solid var(--cyan); border-right: 3px solid var(--cyan); transform: rotate(0deg); opacity: .45; }
+.branch-label { position: absolute; left: 275px; top: 94px; font: 24px var(--mono); color: var(--cyan); }
+.branch-turn { position: absolute; left: 350px; top: 224px; font: 24px var(--mono); color: var(--cyan); }
+.tree-base { position: absolute; top: 258px; left: 180px; font: 26px var(--mono); color: var(--cyan); }
+.descent-rail { display: flex; gap: 90px; height: 300px; align-items: flex-start; padding-top: 28px; }
+.descent-rail .motion-node:nth-child(2) { margin-top: 50px; }
+.descent-rail .motion-node:nth-child(3) { margin-top: 100px; }
+.descent-rail .motion-node:nth-child(4) { margin-top: 150px; }
+.deck-ready [data-motion="bst-insert"] [data-motion-id="insert-six"]:not(.is-moved) { opacity: 0; transform: translateY(60px); }
+.degenerate-chain { height: 310px; position: relative; }
+.degenerate-chain .motion-node { position: absolute; width: 140px; min-height: 80px; padding: 8px; }
+.degenerate-chain .motion-node:nth-child(1) { left: 0; top: 0; }
+.degenerate-chain .motion-node:nth-child(2) { left: 160px; top: 70px; }
+.degenerate-chain .motion-node:nth-child(3) { left: 320px; top: 140px; }
+.degenerate-chain .motion-node:nth-child(4) { left: 480px; top: 210px; }
+.inorder-scene { display: flex; gap: 35px; height: 160px; align-items: center; }
+.inorder-scene .motion-node { min-height: 110px; --move-y: 0px; }
+.output-rail { display: flex; gap: 22px; padding: 30px 0 0 270px; font: 40px var(--mono); color: var(--cyan); }
+.output-rail .motion-token { width: 100px; text-align: center; border-bottom: 3px solid var(--pink); }
+.deck-ready .output-rail .motion-token:not(.is-moved) { opacity: 0; transform: translateY(-35px); }
+[data-motion="heap-sift-up"]:has([data-motion-id="up-five"].is-moved) [data-motion-id="up-one"]:not(.is-moved) { transform: translate(170px, -115px); }
+[data-motion="heap-sift-up"]:has([data-motion-id="up-three"].is-moved) [data-motion-id="up-one"] { transform: translate(340px, -230px); }
+body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.deck-ready) [data-motion="heap-sift-down"] [data-motion-id]:not([data-motion-id="down-three"]) { transform: translate(var(--move-x, 0px), var(--move-y, 0px)); }
+.build-states { display: flex; align-items: center; gap: 20px; min-height: 280px; }
+.build-states .motion-node { width: 330px; flex-basis: 330px; font-size: 30px; min-height: 160px; }
+.build-states .motion-link { font-size: 40px; }
+.metro-map { position: relative; width: 1000px; height: 295px; margin-left: 100px; }
+.metro-map::before { content: ''; position: absolute; left: 105px; top: 60px; width: 650px; height: 175px; border: 8px solid var(--cyan); opacity: .6; }
+.metro-map .motion-node { position: absolute; min-height: 100px; --move-y: 0px; border-radius: 60px; }
+.station-a { left: 0; top: 0; }.station-b { left: 650px; top: 0; }
+.station-c { left: 0; top: 175px; }.station-d { left: 650px; top: 175px; }
+.metro-map.compact { width: 760px; margin-left: 0; height: 295px; }
+.metro-map.compact::before { width: 480px; }
+.metro-map.compact .station-b, .metro-map.compact .station-d { left: 480px; }
+.wave-levels { display: flex; align-items: center; gap: 42px; min-height: 300px; }
+.wave-pair { display: grid; gap: 24px; }
+.wave-levels .motion-node { min-height: 110px; --move-y: 0px; }
+.wave-levels .is-moved, [data-motion="visited-cycle"] .is-moved { background: var(--soft); box-shadow: inset 0 -8px var(--pink); }
+.decision-rail { display: flex; align-items: center; gap: 32px; min-height: 270px; }
+.decision-rail .motion-node { width: 365px; flex-basis: 365px; min-height: 180px; }
+.diagram-svg .shape.is-visiting { fill: var(--pink); stroke: var(--text); outline: 0; }
+.summary-motion { padding-top: 0; }
+.summary-motion [data-motion-id].is-visiting { outline: 0; background: var(--soft); box-shadow: inset 8px 0 var(--pink); }
+.summary-motion .motion-cursor { font-size: 30px; }
+/* === HERO COMPOSITION CONTRACT (T10/T11) ================================
+   The heading is compact; a 1680×560 band owns the middle, and a 160px
+   evidence strip closes the stage. Nested legacy wrappers are transparent
+   to this grid: do not nest another composition inside a scene.
+   everyday-scene: 1600×440 inline SVG; scene-object: semantic motion target.
+   SVG geometry is authored in final positions; drop-object waits above it
+   until is-moved. --exit-x/y describe the meaningful departure direction.
+   ==================================================================== */
+.slide:not(.cover) .slide-heading { top: 70px; }
+.slide:not(.cover) .eyebrow { font-size: 26px; margin-bottom: 16px; }
+.slide:not(.cover) h2 { font-size: 70px; line-height: 1.05; }
+.slide:not(.cover) .lead { font-size: 31px; margin-top: 16px; }
+.slide:not(.cover)::after { top: 80px; height: 80px; width: 24px; }
+.slide:not(.cover) .composition {
+  top: 280px; height: 720px;
+  display: grid; grid-template-columns: 1fr 1fr;
+  /* The scene owns every pixel the evidence row does not need, so a slide with
+     no supporting row never shows a floating empty band above the footer. */
+  grid-template-rows: minmax(0, 1fr) auto; gap: 4px 36px;
+  align-items: stretch;
+}
+.composition > div:has(> .motion-scene) { display: contents; }
+.composition .motion-scene, .composition > .chapter-map {
+  grid-column: 1 / -1; grid-row: 1;
+  width: 1680px; height: 100%; min-width: 0;
+  padding: 0; position: relative;
+}
+.composition .motion-scene {
+  display: flex; flex-direction: column; justify-content: center;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.composition .motion-scene > .bookkeeping { position: absolute; top: 22px; left: 0; }
+.composition .motion-scene > .diagram-caption { position: absolute; bottom: 82px; left: 0; }
+.composition .motion-script {
+  position: absolute; bottom: 12px; left: 0; right: 0;
+  display: flex; flex-wrap: nowrap; justify-content: center;
+  gap: 16px; margin: 0;
+}
+.composition .motion-script span { white-space: nowrap; font-size: 24px; }
+.composition .motion-rail {
+  flex-direction: row; flex-wrap: nowrap; align-items: center;
+  justify-content: space-evenly; gap: 44px;
+  width: 100%; height: 400px; min-height: 400px;
+  padding: 40px 70px; margin: 0 0 70px;
+}
+.composition .motion-node {
+  width: 240px; flex: 0 0 240px; min-height: 150px;
+  padding: 18px; font-size: 44px;
+  grid-auto-flow: row; white-space: nowrap;
+}
+.composition .motion-node small { font-size: 26px; white-space: nowrap; }
+.composition .motion-link { flex: 0 0 70px; text-align: center; }
+.composition .array {
+  flex-wrap: nowrap; align-items: center; justify-content: center;
+  width: 100%; height: 400px; margin: 0 0 70px; padding: 60px 0 0;
+}
+.composition .array .cell { width: 300px; flex: 0 0 300px; min-height: 140px; height: 140px; padding: 0; border-radius: 0; }
+.composition .array .cell::before { font-size: 30px; top: -54px; }
+.composition .motion-stack .motion-rail { border-bottom: 5px solid var(--cyan); height: 340px; min-height: 340px; margin-bottom: 130px; }
+.composition .motion-stack .motion-node { width: 240px; min-height: 150px; }
+.composition > .explanation, .composition > pre, .composition > .split,
+.composition > .rule, .composition > div:not(:has(> .motion-scene)),
+.composition > div > pre, .composition > div > .diagram-caption {
+  grid-row: 2; margin: 0; min-height: 120px;
+}
+.composition > .explanation, .composition > .rule, .composition > .split { grid-column: 1 / -1; }
+.composition > .explanation { display: block; padding-top: 18px; }
+.composition > .rule { display: flex; gap: 30px; align-items: start; }
+.composition > div:not(:has(> .motion-scene)) { display: flex; gap: 30px; grid-column: 1 / -1; }
+.composition > div:not(:has(> .motion-scene)) > * { flex: 1; min-width: 0; }
+.composition > .split { grid-template-columns: 1fr 1fr; }
+.composition > div > .rule { display: flex; gap: 24px; }
+.composition > .rule h3 { flex: 1; }
+.composition > .rule p { flex: 1; }
+.composition > .rule h3 { font-size: 30px; margin: 0; }
+.composition > div > pre { grid-column: 1; }
+#array-end .composition > div:not(:has(> .motion-scene)),
+#list-costs .composition > div:not(:has(> .motion-scene)) { grid-column: 1 / -1; }
+.composition .scene-code { position: absolute; right: 0; bottom: 100px; min-height: 0; font-size: 22px; padding: 10px 18px; }
+#array-end .composition > div:not(:has(> .motion-scene)),
+#list-costs .composition > div:not(:has(> .motion-scene)) { gap: 20px; }
+#array-end .costs, #list-costs .costs { font-size: 22px; }
+.composition pre { font-size: 23px; line-height: 1.3; padding: 14px 20px; margin: 0; }
+.composition .rule h3 { font-size: 30px; margin-bottom: 12px; }
+.composition .diagram-caption { font-size: 22px; line-height: 1.3; margin: 0; }
+/* The evidence strip must finish before the folio, including nested captions. */
+.composition > div:not(:has(> .motion-scene)) .explanation { margin: 0; }
+.composition .explanation, .composition .rule p { font-size: 25px; line-height: 1.32; margin: 0; }
+.composition .rule h3 { font-size: 28px; margin: 0; line-height: 1.2; }
+.composition .statement { font-size: 38px; }
+.composition pre { font-size: 23px; line-height: 1.22; padding: 6px 22px; margin: 0; }
+.composition .diagram-caption { font-size: 22px; line-height: 1.3; margin-top: 0; }
+.composition .costs { font-size: 24px; line-height: 1.2; }
+.composition .costs th, .composition .costs td { padding: 2px 12px; }
+#array-end .composition .costs th, #array-end .composition .costs td { padding-block: 0; }
+/* Four cost rows keep their type size; their scope label uses the free
+   bookkeeping lane above the array rather than squeezing the footer. */
+#array-end .composition .costs caption { position: absolute; top: 22px; left: 0; margin: 0; }
+/* Give the disconnected-network condition a full reading lane, not five wraps. */
+#graph-dfs .composition .rule > .explanation { flex: 1.5; }
+.composition .costs caption { font-size: 20px; line-height: 1.2; margin-bottom: 8px; }
+/* Keep the folio inside the bottom rule and close the evidence strip. */
+.slide:not(.cover) .slide-footer { bottom: 64px; font-size: 21px; }
+/* A map/table is itself the teaching scene, not a fake diagram wrapper. */
+.composition > .chapter-map { height: 680px; gap: 50px 44px; align-content: center; padding-bottom: 90px; }
+.composition > .chapter-map > li:not(.motion-script) { min-height: 170px; font-size: 38px; }
+.composition > .chapter-map > .motion-script { bottom: 30px; }
+.composition .summary-motion { height: 680px; padding: 12px 0; justify-content: start; }
+.composition .summary-motion .costs { font-size: 28px; }
+.composition .summary-motion .costs th, .composition .summary-motion .costs td { padding: 14px 16px; }
+.composition .summary-motion .bookkeeping { margin-top: 24px; font-size: 24px; }
+/* These relationships keep their authored coordinates for the following unit. */
+.composition .branch-scene, .composition .index-tree, .composition .swap-tree,
+.composition .metro-map, .composition .degenerate-chain { align-self: center; margin: 10px 0 80px; }
+.composition .diagram-svg { height: 400px; margin-bottom: 80px; }
+.composition .inorder-scene, .composition .build-states,
+.composition .decision-rail, .composition .wave-levels { justify-content: center; flex-wrap: nowrap; }
+.composition .build-states .motion-node { flex-basis: 330px; width: 330px; font-size: 30px; }
+.composition .decision-rail .motion-node { flex-basis: 365px; width: 365px; }
+.composition .decision-rail .motion-node small { font-size: 23px; }
+.composition .output-rail { margin-bottom: 80px; }
+/* Actual everyday objects, never an icon row. All labels are real SVG text. */
+.everyday-scene { display: block; width: 1680px; height: 462px; margin-bottom: 82px; overflow: visible; }
+.everyday-scene text { fill: var(--text); stroke: none; text-anchor: middle; font: 34px var(--mono); }
+.everyday-scene .place-label { font: 26px var(--sans); fill: var(--cyan); }
+.everyday-scene path, .everyday-scene rect, .everyday-scene circle, .everyday-scene ellipse {
+  fill: var(--stage-bg); stroke: var(--cyan); stroke-width: 4;
+}
+.everyday-scene .place-outline { fill: none; stroke-width: 5; }
+/* A legend sits in its own lane; it never shares the node row it explains. */
+.everyday-scene .legend-box { fill: rgba(148, 201, 210, .06); stroke: var(--cyan); stroke-width: 3; }
+.everyday-scene .necklace-thread { fill: none; stroke: var(--pink); stroke-width: 8; }
+.everyday-scene .motion-path { fill: none; stroke: var(--pink); stroke-width: 5; }
+.everyday-scene .person path { fill: none; stroke-width: 6; }
+.scene-object { transition: transform .65s ease, opacity .5s ease; transform-box: fill-box; transform-origin: center; }
+.everyday-scene [data-motion-id] { outline: none; box-shadow: none; }
+.scene-object.is-visiting > :not(text), .scene-object.is-active > :not(text),
+.scene-object.is-compared > :not(text), .scene-object.is-moved > :not(text) { stroke: var(--pink); stroke-width: 7; }
+.scene-object.is-compared > :not(text) { stroke-dasharray: 12 6; }
+.scene-object.is-removed { transform: translate(var(--exit-x, 0px), var(--exit-y, -100px)); opacity: .25; }
+.scene-object.is-moved { transform: translate(var(--move-x, 0px), var(--move-y, 0px)); }
+.scene-object.is-removed { transform: translate(var(--exit-x, 0px), var(--exit-y, -100px)); }
+.deck-ready .drop-object:not(.is-moved):not(.is-removed) { transform: translateY(-55px); }
+.folder-object.is-visiting, .folder-object.is-active, .locker-door.is-visiting { transform: translateY(-35px); }
+[data-motion="checkout-queue"]:has([data-motion-id="customer-ana"].is-removed) [data-motion-id="customer-bruno"],
+[data-motion="checkout-queue"]:has([data-motion-id="customer-ana"].is-removed) .customer-last { transform: translateX(-330px); }
+[data-motion="plate-push-pop"] .scene-object.is-removed { --exit-y: -100px; }
+/* Fixed slot geometry for the right-to-left insertion operation. */
+[data-motion="array-shift"] .motion-rail { justify-content: start; gap: 96px; padding-left: 0; }
+[data-motion="array-shift"] .motion-node { width: 240px; }
+[data-motion="array-shift"] [data-motion-id="shift-three"] { left: 336px !important; --move-x: 336px !important; }
+[data-motion="array-shift"] [data-motion-id="shift-five"] { left: 672px !important; --move-x: 336px !important; }
+[data-motion="array-shift"] [data-motion-id="insert-seven"] { --move-y: 0px; }
+/* === T11: measured hero geometry, not a zoomed viewBox ==================
+   Drawing lane: y=0–440; chips: y=490–548. Text stays in its own node or
+   reserved SVG lane. All primary drawings occupy >=392 of the 560px band.
+   ==================================================================== */
+.composition .motion-scene > :not(.motion-script):not(.motion-cursor) { flex-shrink: 0; }
+.composition .everyday-scene { height: 462px; margin: 0 0 82px; }
+.everyday-scene .plate-rim { fill: none; stroke-width: 2; }
+.everyday-scene .metro-line { fill: none; stroke: var(--cyan); stroke-width: 18; }
+.everyday-scene .train { fill: var(--stage-bg); stroke: var(--pink); }
+.composition .motion-stack .motion-rail { height: 400px; min-height: 400px; margin-bottom: 80px; }
+/* Final pose must not move the bottle's label into the compartment label. */
+[data-motion="triage-priority"] .scene-object.is-removed { opacity: .35; }
+[data-motion="plate-push-pop"] .scene-object.is-removed { transform: none; opacity: 0; }
+/* The waiting entry stays below the niche number throughout its landing. */
+.deck-ready [data-motion="bucket-drop"] .drop-object:not(.is-moved) { transform: translateY(-25px); }
+/* Insertions wait outside the occupied slot, then move with the payload. */
+.deck-ready [data-motion="array-shift"] [data-motion-id="insert-seven"]:not(.is-active) { visibility: hidden; }
+.deck-ready .new-leaf:not(.is-moved) { opacity: 0; }
+/* Large spatial tree: explicit edge paths, with no text on the connectors. */
+.composition .index-tree, .composition .swap-tree {
+  width: 1500px; height: 440px; margin: 0 0 80px;
+}
+.composition .index-tree .motion-node, .composition .swap-tree .motion-node {
+  width: 240px; min-height: 110px; padding: 8px; font-size: 44px;
+}
+.composition .index-tree .root, .composition .swap-tree .root { left: 650px; top: 0; }
+.composition .index-tree .left, .composition .swap-tree .left { left: 350px; top: 150px; }
+.composition .index-tree .right, .composition .swap-tree .right { left: 950px; top: 150px; }
+.composition .index-tree .leaf, .composition .swap-tree .leaf { left: 50px; top: 300px; }
+.composition .index-tree .last, .composition .swap-tree .last { left: 650px; top: 300px; }
+.composition .index-tree::before, .composition .swap-tree::before {
+  left: 0; top: 0; width: 1500px; height: 440px; border: 0; opacity: .7;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 440'%3E%3Cpath d='M770 55 L470 205 L170 355 M470 205 L770 355 M770 55 L1070 205' fill='none' stroke='%2394c9d2' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.composition .tree-base { top: 330px; left: 900px; }
+[data-motion="heap-sift-up"]:has([data-motion-id="up-five"].is-moved) [data-motion-id="up-one"]:not(.is-moved) { transform: translate(300px, -150px); }
+[data-motion="heap-sift-up"]:has([data-motion-id="up-three"].is-moved) [data-motion-id="up-one"] { transform: translate(600px, -300px); }
+/* Build-heap actually exchanges the values, bottom parent before root. */
+.build-tree [data-motion-id="build-parent"].is-moved { transform: translate(-200px, 160px); }
+.build-tree [data-motion-id="build-start"].is-moved { transform: translate(200px, -160px); }
+.build-tree:has([data-motion-id="build-root"].is-moved) [data-motion-id="build-start"] { transform: translate(600px, -320px); }
+.build-tree [data-motion-id="build-root"].is-moved { transform: translate(-400px, 160px); }
+.build-tree:has([data-motion-id="build-done"].is-moved) [data-motion-id="build-root"] { transform: translate(-200px, 320px); }
+.build-tree [data-motion-id="build-done"].is-moved { transform: translate(-200px, -160px); }
+/* Sift-up uses the same value-exchange grammar, without legacy box rules. */
+.bubble-tree [data-motion-id="bubble-five"].is-moved { transform: translate(-200px, 160px); }
+.bubble-tree [data-motion-id="bubble-one"].is-moved { transform: translate(200px, -160px); }
+.bubble-tree [data-motion-id="bubble-three"].is-moved { transform: translate(-400px, 160px); }
+.bubble-tree:has([data-motion-id="bubble-three"].is-moved) [data-motion-id="bubble-one"] { transform: translate(600px, -320px); }
+.composition .output-rail { position: absolute; right: 50px; top: 290px; padding: 0; gap: 12px; margin: 0; }
+.composition .output-rail .motion-token { width: 72px; font-size: 42px; }
+.composition .degenerate-chain { width: 1500px; height: 440px; margin: 0 0 80px; }
+.composition .degenerate-chain .motion-node { width: 220px; min-height: 110px; }
+.composition .degenerate-chain .motion-node:nth-child(1) { left: 30px; top: 0; }
+.composition .degenerate-chain .motion-node:nth-child(2) { left: 430px; top: 100px; }
+.composition .degenerate-chain .motion-node:nth-child(3) { left: 830px; top: 200px; }
+.composition .degenerate-chain .motion-node:nth-child(4) { left: 1230px; top: 300px; }
+.degenerate-chain::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 440'%3E%3Cpath d='M140 55 L540 155 L940 255 L1340 355' fill='none' stroke='%2394c9d2' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat; }
+/* Full-stage metro lines remain behind station labels, never through them. */
+.composition .metro-map, .composition .metro-map.compact { width: 1500px; height: 440px; margin: 0 0 80px; }
+.composition .metro-map .motion-node { width: 240px; min-height: 110px; }
+.composition .metro-map .station-a { left: 100px; top: 20px; }
+.composition .metro-map .station-b { left: 1150px; top: 20px; }
+.composition .metro-map .station-c { left: 100px; top: 280px; }
+.composition .metro-map .station-d { left: 1150px; top: 280px; }
+.composition .metro-map::before { left: 220px; top: 75px; width: 1050px; height: 260px; border-width: 12px; }
+.composition .wave-levels { position: relative; width: 1500px; height: 440px; margin: 0 0 80px; gap: 260px; }
+.composition .wave-levels::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 440'%3E%3Cpath d='M250 220 L750 100 L1250 220 L750 340 Z' fill='none' stroke='%2394c9d2' stroke-width='8'/%3E%3C/svg%3E") center/contain no-repeat; }
+.composition .wave-pair { gap: 110px; }
+.composition .wave-levels .motion-node { z-index: 1; background: var(--stage-bg); }
+.composition .wave-levels .is-moved { box-shadow: inset 0 -8px var(--pink); }
+.composition .swap-tree:has([data-motion-id="up-one"])::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 440'%3E%3Cpath d='M770 55 L470 205 L170 355 M770 55 L1070 205' fill='none' stroke='%2394c9d2' stroke-width='5'/%3E%3C/svg%3E");
+}
+.composition .wave-levels .motion-node { min-height: 120px; }
+.composition .decision-rail { width: 100%; height: 440px; margin: 0 0 80px; gap: 36px; border-bottom: 5px solid var(--cyan); }
+.composition .decision-rail .motion-node { min-height: 310px; gap: 65px; font-size: 56px; }
+#closing .motion-node { min-height: 320px; gap: 65px; font-size: 64px; }
+/* The summary's footnote is below the table, not at bookkeeping's top slot. */
+.composition .summary-motion > .bookkeeping { position: static; font-size: 22px; margin: 22px 0 0; }
+.composition .summary-motion .costs { font-size: 27px; }
+.composition .summary-motion .costs th, .composition .summary-motion .costs td { padding: 12px 16px; }
+/* Fixed bottom lane: drawing, supporting evidence, then the sole step script.
+   The scene spans the composition; its middle evidence row is shared with
+   sibling explanations. No empty reserved row may push the chips upwards. */
+.slide:not(.cover) .composition { height: 700px; grid-template-rows: 500px 120px; }
+.composition .motion-scene { height: 700px; justify-content: start; }
+.composition .motion-script, .composition > .chapter-map > .motion-script { bottom: 12px; }
+.composition .everyday-scene { height: 500px; margin: 0; }
+.composition .motion-rail, .composition .array,
+.composition .motion-stack .motion-rail { height: 500px; min-height: 500px; margin-bottom: 0; }
+.composition .index-tree, .composition .swap-tree, .composition .degenerate-chain,
+.composition .metro-map, .composition .metro-map.compact, .composition .wave-levels,
+.composition .decision-rail { height: 500px; margin-bottom: 0; }
+.composition > .chapter-map, .composition .summary-motion { height: 700px; }
+/* The legend is not a sixth node; highlighting already identifies each root. */
+#heap-tournament .motion-cursor { display: none; }
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
