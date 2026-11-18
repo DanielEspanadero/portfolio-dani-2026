@@ -22,8 +22,9 @@ S7. Constraint derived from S6: motion lives in deck-local assets; src/presentat
 - T7 | S6, S7 | gentle-ai-worker | pending | Motion engine, visual-language upgrade and chapters 01–05 reworked with looping traversal animation and beginner analogies.
 - T8 | S6, S7 | gentle-ai-worker | pending | Chapters 06–08, closing, catalog slide count and validators updated for motion.
 - T9 | S6, S7 | parent inline + gentle-ai-verify if a named high risk appears | done | Re-ran all checks green (52 slides, 16/16, 104/104); parent visual inspection of 9 real screenshots found defects; see L16.
-- T10 | S6, S7 | gentle-ai-worker | pending | Composition and scene-scale rework plus the visual defects of L16 for Fundamentos–05.
-- T11 | S6, S7 | gentle-ai-worker | pending | Same rework for Árbol, Heap, Grafo and Cierre; catalogue counts.
+- T10 | S6, S7 | gentle-ai-worker | done | Composition and scene-scale rework for Fundamentos–05; commit c117483.
+- T11 | S6, S7 | gentle-ai-worker + parent inline | done | Árbol/Heap/Grafo/Cierre scenes; parent fixed heap topology and legend, bottom-anchored evidence lane, closing scale and state; commits c117483, fabf494.
+- T12 | S6, S7 | parent inline | done | Final verification: structure 52 slides, fonts byte-identical, 22/22 tests, browser 104/104; parent visual inspection of rendered screenshots. Risk: none.
 
 ## Log
 L1. Original request: «Buenas, quiero crear una nueva presentación animada y pulida que explique detalladamente todas las estructuras de datos. Quiero que sea en esta ruta: /presentaciones/data-structure».
@@ -48,3 +49,7 @@ L16. Parent visual acceptance of the 52-slide deck, by rendering the real docume
 (d) Broken wrap: the stack model renders '8 · 3 · base → cima' with '5' dropping to a second line inside a small box.
 (e) The 'analogy' scenes are abstract chips ('1 lunes / 2 martes / 3 ayer') rather than a drawn everyday scene, so the beginner hook the human asked for is not actually on screen.
 T10/T11 fix these with a measurable acceptance: at 1280×720 each teaching scene must occupy at least 40% of the slide area and must be the visual anchor of its slide, asserted in browser-check.mjs.
+L17. Motion rework delivered (52 slides, 29→~50 motion blocks; chapters open with drawn analogies). Parent kept inspecting rendered screenshots at every step and found: a duplicated status line (fixed in motion.mjs), the stack scene's colliding labels and lens-like plates, a heap "tournament" that joined leaves as if they had played each other and could not be read as parent→child, the root legend sitting in the leaf row, a stray marker beside the trophy, a floating empty band under the chips, and a thin closing. Parent fixed these directly: four independent parent→child edges with branch-minima wording; legend moved to its own lane; evidence lane anchored above the footer by making the composition grid `minmax(0,1fr) auto` so the scene absorbs the unused row; closing cards enlarged to fill the band with a single active outline; a `data-motion-cursor="none"` opt-out so an outlined node needs no duplicate marker and the glyph can never straddle the panel rule.
+L18. Verification after the rework: `validate.py structure` PASS 52 slides; `validate.py fonts` PASS byte-identical; `node --test` 22/22; `browser-check.mjs` exit 0 (104 cases). The heap-edge test was rewritten from pinned path strings to a behavioural rule (four edges, each dropping to its child) because pinning coordinates broke on a legitimate geometry fix.
+L19. Known remaining nits, not blockers: some scenes sit slightly high inside their band; the BFS diagram uses the middle of the band only; the deck was never built with Astro (project policy), so runtime rendering of the route is verified only through the standalone documented deck plus browser checks.
+L20. Branch slice boundary: 8 commits, 3355 authored lines. Delivery shape (chain vs single PR) is the human's decision; nothing was pushed or published.
