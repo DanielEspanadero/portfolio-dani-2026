@@ -1,0 +1,344 @@
+<!-- === INTRODUCTION: a speaker-led route through eight chapters === -->
+<section class="slide cover" data-slide id="cover" data-title="Estructuras de datos" data-chapter="Estructuras de datos" aria-labelledby="cover-title" data-notes="Hoy voy a partir de algo cotidiano: ordenar una mochila. No guardo las llaves igual que los libros porque no necesito recuperarlos de la misma manera. Con los datos pasa lo mismo. Voy a enseñar cómo cambia una operación cuando cambia la organización, antes de enseñar nombres difíciles. Usaré valores pequeños para que podamos seguir cada movimiento. En Java encontraremos estas ideas tanto en un array como en las colecciones. Mi objetivo es que sepamos justificar una elección, no memorizar una lista.">
+  <p class="author">Daniel Españadero</p>
+  <svg class="orbit" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="track" d="M240 432 V264 H304 V208 H1552 V264 H1680 V752 H1616 V864 H368 V816 H240 V648"/>
+    <path class="bracket" d="M272 344 H224 V424 M1648 344 H1696 V424 M272 656 H224 V576 M1648 656 H1696 V576"/>
+    <path class="block" d="M1424 168 H1488 V200 H1520 V264 H1456 V232 H1424 Z"/>
+    <path class="cyan" d="M336 800 H400 V832 H432 V896 H368 V864 H336 Z"/>
+  </svg>
+  <p class="orbit-label store">[ guardar ]</p>
+  <h1 id="cover-title">Estructuras<span>de datos</span></h1>
+  <p class="subtitle">Organizar la información cambia<br>lo que puedes hacer con ella.</p>
+  <p class="orbit-label connect">[ conectar ]</p>
+  <footer class="slide-footer"><span>Guardar. Conectar. Encontrar.</span><span class="folio">01</span></footer>
+</section>
+
+<section class="slide" data-slide id="why-structure" data-title="Por qué importan las estructuras" data-chapter="Fundamentos" aria-labelledby="why-title" data-notes="Yo comparo una caja de recibos con un archivador por fechas. Los dos guardan la misma información, pero encontrar el recibo de ayer no cuesta lo mismo. Tampoco cuesta lo mismo añadir uno nuevo o cambiar el criterio de orden. Una estructura decide qué relaciones conservamos para facilitar ciertas operaciones. En Java puedo guardar pedidos en un array, pero eso no me da automáticamente una búsqueda rápida por cliente. Primero pregunto qué necesito hacer más veces y después elijo cómo guardar los datos.">
+  <header class="slide-heading"><p class="eyebrow">00 / Fundamentos</p><h2 id="why-title">Mismos datos. Distinto trabajo.</h2><p class="lead">Una estructura organiza valores y relaciones para hacer operaciones.</p></header>
+  <div class="composition split">
+    <div><p class="statement">¿Qué necesitas<br><strong>hacer más veces?</strong></p><p class="explanation">Consultar · buscar · insertar · eliminar</p></div>
+    <div class="rule" data-step><h3>No hay una ganadora universal.</h3><p>Un archivador facilita encontrar un recibo.<br>Una caja facilita dejarlo caer.</p><p class="explanation">Ganamos en unas operaciones.<br>Pagamos en otras y en memoria.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Primero la operación. Después la estructura.</span><span class="folio">02</span></footer>
+</section>
+
+<section class="slide" data-slide id="chapter-map" data-title="Mapa de los ocho capítulos" data-chapter="Fundamentos" aria-labelledby="map-title" data-notes="Voy a recorrer ocho familias con la misma pregunta: qué relación une sus datos y qué operación sale favorecida. Lo comparo con organizar una biblioteca: hay estantes, turnos para préstamos y un catálogo por título, y cada cosa resuelve un problema distinto. No son ocho versiones mejores del mismo objeto. En Java veremos nombres como ArrayList y HashMap cuando lleguemos a su idea. Hoy empezamos por posiciones y enlaces; ese contraste nos dará vocabulario para entender después las restricciones, las jerarquías y las redes.">
+  <header class="slide-heading"><p class="eyebrow">La ruta completa</p><h2 id="map-title">Ocho formas de relacionar datos.</h2><p class="lead">Primero posiciones y enlaces. Después reglas, jerarquías y redes.</p></header>
+  <div class="composition"><ol class="chapter-map" aria-label="Los ocho capítulos de la presentación">
+    <li><span>01</span>Array<small>Posiciones consecutivas</small></li><li><span>02</span>Lista enlazada<small>Nodos y referencias</small></li>
+    <li><span>03</span>Pila<small>Último en entrar</small></li><li><span>04</span>Cola<small>Primero en entrar</small></li>
+    <li><span>05</span>Tabla hash<small>Acceso por clave</small></li><li><span>06</span>Árbol<small>Relaciones jerárquicas</small></li>
+    <li><span>07</span>Heap<small>Prioridad en la raíz</small></li><li><span>08</span>Grafo<small>Conexiones generales</small></li>
+  </ol></div>
+  <footer class="slide-footer"><span>La misma pregunta en cada capítulo: ¿qué operación facilita?</span><span class="folio">03</span></footer>
+</section>
+
+<section class="slide" data-slide id="complexity" data-title="Cómo leer el coste" data-chapter="Fundamentos" aria-labelledby="complexity-title" data-notes="Cuando digo coste no estoy prometiendo segundos. Voy a contar trabajo al crecer la cantidad de elementos, que llamaremos n. Si conozco el número de un casillero, voy directamente; si busco una chaqueta sin saber su casillero, quizá tenga que abrirlos todos. Eso separa trabajo constante de trabajo lineal. En Java el tiempo real también depende de memoria y máquina. Usaré O grande como una cota de crecimiento, indicando los supuestos de cada operación para no convertir una notación útil en una promesa falsa.">
+  <header class="slide-heading"><p class="eyebrow">00 / El vocabulario del coste</p><h2 id="complexity-title">No son segundos. Es crecimiento.</h2><p class="lead"><code>n</code> = número de elementos guardados.</p></header>
+  <div class="composition split">
+    <div class="rule"><h3>O(1) · constante</h3><p>Ir al casillero 3.<br>El trabajo no crece con n.</p></div>
+    <div class="rule" data-step><h3>O(n) · lineal</h3><p>Abrir casilleros hasta encontrar una chaqueta.<br>En el peor caso, revisar n.</p></div>
+    <p class="explanation" data-step>Siempre preguntamos: ¿qué datos conozco antes de empezar?</p>
+  </div>
+  <footer class="slide-footer"><span>Contamos operaciones, no velocidad de una máquina.</span><span class="folio">04</span></footer>
+</section>
+
+<!-- === ARRAY: indexing, scanning, shifting and dynamic capacity === -->
+<section class="slide" data-slide id="array-access" data-title="Array: acceder por posición" data-chapter="01 / Array" aria-labelledby="array-title" data-notes="Yo imagino una fila de casilleros numerados desde cero. Si me piden el índice dos, no abro los dos anteriores: calculo dónde está y accedo directamente. Aquí obtengo cinco. En Java escribo int[] values = {8, 3, 5, 9} y values[2] devuelve cinco. El array tiene longitud fija y los índices válidos van de cero a length menos uno. Acceder fuera de ese rango produce una excepción. Esta organización por posiciones es lo que permite acceso O(1), aunque haya muchos elementos.">
+  <header class="slide-heading"><p class="eyebrow">01 / Array</p><h2 id="array-title">Una posición. Un acceso directo.</h2><p class="lead">Valores en posiciones consecutivas; índices desde cero.</p></header>
+  <div class="composition">
+    <figure aria-label="Array con 8, 3, 5 y 9 en índices 0, 1, 2 y 3; el índice 2 contiene 5">
+      <ol class="array"><li class="cell" data-index="0">8</li><li class="cell" data-index="1">3</li><li class="cell selected" data-index="2">5</li><li class="cell" data-index="3">9</li></ol>
+      <figcaption class="bookkeeping">longitud = 4 · último índice = 3</figcaption>
+    </figure>
+    <div data-step><pre><code>int[] values = {8, 3, 5, 9};
+values[2]; // 5</code></pre><p class="diagram-caption">Acceso por índice: O(1). No recorremos los anteriores.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Útil: medidas diarias, tablas pequeñas, posiciones conocidas.</span><span class="folio">05</span></footer>
+</section>
+
+<section class="slide" data-slide id="array-search" data-title="Array: buscar un valor" data-chapter="01 / Array" aria-labelledby="search-title" data-notes="Ahora cambio la pregunta. Ya no conozco la posición: quiero encontrar el nueve. Como cuando busco una taza concreta entre cajas sin etiquetas, tengo que revisar valores. Yo comparo ocho, después tres, después cinco y finalmente nueve. Si el valor no está, también revisaré todo el array. Por eso la búsqueda lineal cuesta O(n) en el peor caso. En Java puedo escribir un bucle y detenerlo al encontrarlo. Un array ordenado permitiría otras estrategias, pero este ejemplo no supone orden ni un índice adicional.">
+  <header class="slide-heading"><p class="eyebrow">01 / Buscar no es acceder</p><h2 id="search-title">«¿Dónde está el 9?» ya no es O(1).</h2><p class="lead">Sin orden ni índice adicional, comparamos uno por uno.</p></header>
+  <div class="composition">
+    <figure aria-label="Búsqueda lineal de 9: se compara 8, después 3, después 5 y finalmente 9">
+      <ol class="array"><li class="cell" data-index="0">8</li><li class="cell" data-index="1">3</li><li class="cell" data-index="2">5</li><li class="cell selected" data-index="3">9</li></ol>
+      <figcaption class="bookkeeping">Buscamos un valor, no una posición conocida.</figcaption>
+    </figure>
+    <p class="statement" data-step>8 ≠ 9 → 3 ≠ 9 → 5 ≠ 9 → <strong>9 = 9</strong></p>
+    <p class="explanation" data-step>Búsqueda: O(n) en el peor caso. Si no existe, revisamos n valores.</p>
+  </div>
+  <footer class="slide-footer"><span>Acceder por índice y buscar por valor son operaciones distintas.</span><span class="folio">06</span></footer>
+</section>
+
+<section class="slide" data-slide id="array-middle" data-title="Array: insertar y eliminar en medio" data-chapter="01 / Array" aria-labelledby="middle-title" data-notes="Voy a insertar siete entre ocho y tres conservando el orden. Es como añadir una persona en medio de una fila de asientos: quienes están a su derecha tienen que desplazarse. Primero reservo espacio al final y después muevo los valores para no pisarlos. Al eliminar hago el desplazamiento contrario para cerrar el hueco. En un array Java fijo no aparece una celda nueva: necesito capacidad reservada o crear otro array. ArrayList automatiza ese manejo, pero no elimina los desplazamientos. En medio, insertar y eliminar cuestan O(n).
+">
+  <header class="slide-heading"><p class="eyebrow">01 / Cambiar el medio</p><h2 id="middle-title">Hacer hueco también cuesta.</h2><p class="lead">Insertar 7 en el índice 1, conservando el orden.</p></header>
+  <div class="composition">
+    <svg class="diagram-svg" viewBox="0 0 1600 320" role="img" aria-label="Antes: 8, 3, 5 y una celda libre. Después de insertar 7: 8, 7, 3, 5. Se desplazan 3 y 5 una posición a la derecha.">
+      <text class="label" x="0" y="34">ANTES</text><path class="shape" d="M240 0 H880 V90 H240 Z M400 0 V90 M560 0 V90 M720 0 V90"/>
+      <text x="320" y="58">8</text><text x="480" y="58">3</text><text x="640" y="58">5</text><text x="800" y="58">libre</text>
+      <g data-step><g class="dock"><path class="link change" d="M640 100 V144 H800 V184 M480 100 V160 H640 V184"/><text class="label" x="940" y="145">Desplazar hacia la derecha</text>
+      <text class="label" x="0" y="250">DESPUÉS</text><path class="shape" d="M240 210 H880 V300 H240 Z M400 210 V300 M560 210 V300 M720 210 V300"/>
+      <text x="320" y="268">8</text><text x="480" y="268">7</text><text x="640" y="268">3</text><text x="800" y="268">5</text></g></g>
+    </svg>
+    <p class="explanation" data-step>Eliminar en medio cierra el hueco moviendo valores a la izquierda.<br><strong>Insertar / eliminar en medio: O(n).</strong></p>
+  </div>
+  <footer class="slide-footer"><span>Un array fijo no crece; aquí suponemos capacidad disponible.</span><span class="folio">07</span></footer>
+</section>
+
+<section class="slide" data-slide id="array-end" data-title="Array dinámico: el final y la capacidad" data-chapter="01 / Array" aria-labelledby="end-title" data-notes="Yo distingo cuántos elementos tengo de cuánto espacio he reservado. Pienso en una huevera parcialmente llena: puedo colocar otro huevo si queda un hueco. Cuando se llena, un array dinámico reserva más espacio y copia elementos. Esa inserción concreta cuesta O(n), pero con crecimiento geométrico el coste repartido entre muchas inserciones es O(1) amortizado. En Java ArrayList permite add al final y remove del último elemento; este último es O(1) y también cumple la cota amortizada. Un int[] sigue siendo fijo: no tiene una operación de añadir.">
+  <header class="slide-heading"><p class="eyebrow">01 / Array dinámico, como ArrayList</p><h2 id="end-title">Tamaño no es capacidad.</h2><p class="lead">Al final no desplazamos valores. A veces sí hay que ampliar el espacio.</p></header>
+  <div class="composition split">
+    <div><figure aria-label="Array dinámico con valores 8, 3 y 5, tamaño 3 y capacidad 4; queda una celda libre"><ol class="array"><li class="cell" data-index="0">8</li><li class="cell" data-index="1">3</li><li class="cell" data-index="2">5</li><li class="cell empty" data-index="3">—</li></ol><figcaption class="bookkeeping">tamaño = 3 · capacidad = 4</figcaption></figure><pre><code>values.add(9);
+values.remove(values.size() - 1);</code></pre></div>
+    <div data-step><table class="costs"><caption>Array / array dinámico · peor caso salvo indicación</caption><tbody><tr><th>Acceso por índice</th><td>O(1)</td></tr><tr><th>Búsqueda sin orden</th><td>O(n)</td></tr><tr><th>Insertar / eliminar al final</th><td>O(1) amortizado</td></tr><tr><th>Insertar / eliminar en medio</th><td>O(n)</td></tr></tbody></table><p class="diagram-caption">Amortizado: coste repartido entre muchas operaciones.<br>Ampliar y copiar una vez cuesta O(n).</p></div>
+  </div>
+  <footer class="slide-footer"><span>Eliminar el último en ArrayList: O(1), sin desplazar ni reducir capacidad.</span><span class="folio">08</span></footer>
+</section>
+
+<!-- === SINGLY LINKED LIST: references, traversal and the predecessor condition === -->
+<section class="slide" data-slide id="list-layout" data-title="Lista enlazada: nodos y referencias" data-chapter="02 / Lista enlazada" aria-labelledby="list-title" data-notes="Ahora voy a separar los valores de sus posiciones. Cada nodo guarda un dato y una referencia al siguiente nodo. Lo comparo con una búsqueda del tesoro: cada pista dice dónde está la próxima, no cuántos metros separan todas las pistas. Aquí empiezo en cabeza, leo ocho, sigo hasta tres y después hasta cinco. En Java next puede ser una referencia a otro objeto Node, y null indica el final. Estos nodos no necesitan posiciones consecutivas; pagamos memoria adicional por las referencias y perdemos el acceso directo por índice.">
+  <header class="slide-heading"><p class="eyebrow">02 / Lista simplemente enlazada</p><h2 id="list-title">El siguiente dato tiene una dirección.</h2><p class="lead">Cada nodo contiene un valor y una referencia al siguiente.</p></header>
+  <div class="composition">
+    <figure aria-label="Cabeza apunta al nodo 8, que apunta al 3, que apunta al 5; la referencia siguiente de 5 es null">
+      <p class="bookkeeping">cabeza ↓</p><div class="chain"><div class="node"><span>8</span><span class="pointer">●</span></div><span class="arrow">→</span><div class="node"><span>3</span><span class="pointer">●</span></div><span class="arrow">→</span><div class="node"><span>5</span><span class="pointer">●</span></div><span class="arrow">→</span><span class="null">null</span></div>
+      <figcaption class="bookkeeping">valor | siguiente · cada flecha es una referencia, no una distancia</figcaption>
+    </figure>
+    <pre data-step><code>class Node {
+  int value;
+  Node next;
+}</code></pre>
+  </div>
+  <footer class="slide-footer"><span>No exige posiciones consecutivas. Sí exige seguir enlaces.</span><span class="folio">09</span></footer>
+</section>
+
+<section class="slide" data-slide id="list-search" data-title="Lista enlazada: recorrer para encontrar" data-chapter="02 / Lista enlazada" aria-labelledby="traversal-title" data-notes="Si me piden el tercer elemento de esta cadena, yo no puedo calcular una dirección a partir de un índice. Tengo que empezar en cabeza y seguir dos enlaces. Es como una ruta de recados donde solo sé el siguiente destino al llegar al actual. Buscar el valor cinco también exige recorrer. En una lista simplemente enlazada, localizar por índice es O(n), no acceso indexado directo. En Java una llamada con aspecto de get no garantiza O(1); el coste depende de la estructura que implementa la operación, no de lo corto que sea escribirla.">
+  <header class="slide-heading"><p class="eyebrow">02 / Seguir referencias</p><h2 id="traversal-title">No hay un salto directo al índice 2.</h2><p class="lead">La cabeza es el punto de entrada. Desde ahí recorremos enlaces.</p></header>
+  <div class="composition">
+    <figure aria-label="Recorrido de búsqueda de 5: desde cabeza se visita 8, después 3 y finalmente 5"><div class="chain"><div class="node"><span>8</span></div><span class="arrow">→</span><div class="node"><span>3</span></div><span class="arrow">→</span><div class="node"><span>5</span></div><span class="arrow">→</span><span class="null">null</span></div><figcaption class="bookkeeping">1. Comparar 8 → 2. Comparar 3 → 3. Encontrar 5</figcaption></figure>
+    <div class="split" data-step><p class="statement">Buscar: <strong>O(n)</strong></p><div class="rule"><h3>Sin acceso indexado directo.</h3><p>Localizar una posición también requiere recorrer: O(n) en el peor caso.</p></div></div>
+  </div>
+  <footer class="slide-footer"><span>Conocer un índice no equivale a tener una referencia al nodo.</span><span class="folio">10</span></footer>
+</section>
+
+<section class="slide" data-slide id="list-insert" data-title="Lista enlazada: cambiar enlaces" data-chapter="02 / Lista enlazada" aria-labelledby="links-title" data-notes="Aquí yo ya tengo una referencia al nodo ocho, que será el anterior al nuevo siete. Como al enganchar un vagón en un tren de juguete, no desplazo todos los demás: cambio las uniones. Primero hago que siete apunte a tres, después hago que ocho apunte a siete. Ese orden conserva el resto de la cadena. En Java escribo added.next = previous.next antes de previous.next = added. Son dos asignaciones, O(1). Si antes tengo que buscar previous, debo sumar ese recorrido; no voy a esconderlo dentro de la operación.">
+  <header class="slide-heading"><p class="eyebrow">02 / Insertar con el anterior conocido</p><h2 id="links-title">Dos referencias. Ningún desplazamiento.</h2><p class="lead">Insertamos 7 después de 8. Ya tenemos la referencia al nodo 8.</p></header>
+  <div class="composition">
+    <svg class="diagram-svg list-insertion" viewBox="0 0 1600 320" role="img" aria-label="Inserción de 7 entre 8 y 3: primero 7 apunta a 3, después 8 apunta a 7; 3 sigue apuntando a 5">
+      <defs><marker id="list-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="var(--cyan)" stroke-width="1.5"/></marker><marker id="list-change-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="var(--pink)" stroke-width="1.5"/></marker></defs>
+      <text class="label" x="0" y="30">anterior conocido</text><rect class="shape" x="60" y="60" width="140" height="100" rx="12"/><text x="130" y="123">8</text>
+      <path class="link old-link" d="M210 110 H740" marker-end="url(#list-arrow)"/><path class="link" d="M900 110 H1080" marker-end="url(#list-arrow)"/>
+      <rect class="shape" x="750" y="60" width="140" height="100" rx="12"/><text x="820" y="123">3</text><rect class="shape" x="1090" y="60" width="140" height="100" rx="12"/><text x="1160" y="123">5</text>
+      <g data-step><g class="dock"><rect class="shape change" x="405" y="195" width="140" height="100" rx="12"/><text x="475" y="258">7</text><path class="link change" d="M545 245 H820 V170" marker-end="url(#list-change-arrow)"/><text class="label" x="930" y="255">1 / 7 apunta a 3</text></g></g>
+      <g class="relink" data-step><path class="link change" d="M130 170 V245 H395" marker-end="url(#list-change-arrow)"/><text class="label" x="0" y="310">2 / 8 apunta a 7</text></g>
+    </svg>
+    <pre data-step><code>added.next = previous.next;
+previous.next = added;</code></pre>
+  </div>
+  <footer class="slide-footer"><span>Modificar enlaces: O(1). Encontrar el anterior: no está incluido.</span><span class="folio">11</span></footer>
+</section>
+
+<section class="slide" data-slide id="list-costs" data-title="Lista enlazada: el coste y sus condiciones" data-chapter="02 / Lista enlazada" aria-labelledby="list-cost-title" data-notes="Para eliminar tres, yo necesito el nodo anterior, ocho, y hago que salte directamente al siguiente de tres. Es como quitar una parada de una ruta escrita: cambio la indicación de la parada anterior. Tener solo el nodo que quiero borrar no basta en el caso general de una lista simplemente enlazada, especialmente si es el último. En Java, al quedar sin referencias, el nodo podrá ser recogido por el recolector de basura; eso no significa liberación inmediata. Resumo el intercambio: cambios locales baratos, búsquedas y localización de posiciones lineales.">
+  <header class="slide-heading"><p class="eyebrow">02 / El supuesto importa</p><h2 id="list-cost-title">O(1), si ya sé dónde cambiar el enlace.</h2><p class="lead">«Posición conocida» significa referencia útil, no solo un número.</p></header>
+  <div class="composition split">
+    <div><table class="costs"><caption>Lista simplemente enlazada · peor caso</caption><tbody><tr><th>Buscar un valor</th><td>O(n)</td></tr><tr><th>Localizar por índice</th><td>O(n)</td></tr><tr><th>Insertar / eliminar en posición conocida*</th><td>O(1)</td></tr></tbody></table><p class="diagram-caption">*Con el anterior conocido, o cambiando la cabeza.<br>No hay acceso indexado directo.</p></div>
+    <div data-step><div class="rule"><h3>Eliminar el siguiente del anterior</h3><p>Antes: 8 → 3 → 5<br>Después: 8 → 5</p></div><pre><code>previous.next =
+    previous.next.next;</code></pre><p class="explanation">Si hay que buscar el anterior, el total puede ser O(n).</p></div>
+  </div>
+  <footer class="slide-footer"><span>Array: posiciones. Lista: enlaces. La operación decide.</span><span class="folio">12</span></footer>
+</section>
+
+<!-- === STACK: one accessible end, last in first out === -->
+<section class="slide" data-slide id="stack-model" data-title="Pila: el último sale primero" data-chapter="03 / Pila" aria-labelledby="stack-model-title" data-notes="Yo imagino una pila de platos: añado uno encima y retiro el que está arriba, no saco uno del medio. Aquí apilo ocho, después tres y finalmente cinco. La cima es cinco, así que será el primero en salir. Esa regla se llama LIFO, último en entrar, primero en salir. No depende de que dibujemos la pila vertical ni de que guardemos números. En Java suelo elegir ArrayDeque para usar una pila; la regla de acceso importa más que la forma del dibujo.">
+  <header class="slide-heading"><p class="eyebrow">03 / Pila · stack</p><h2 id="stack-model-title">Solo una puerta: la cima.</h2><p class="lead">Como una pila de platos: LIFO, último en entrar, primero en salir.</p></header>
+  <div class="composition split">
+    <figure aria-label="Pila de abajo arriba: 8, 3, 5; cima 5; push y pop actúan en la cima"><ol class="stack-values"><li class="selected">5 <small>← cima · push / pop</small></li><li>3</li><li>8</li></ol><figcaption class="bookkeeping">Entrada: 8 → 3 → 5 · salida: 5 → 3 → 8</figcaption></figure>
+    <div class="rule" data-step><h3>La restricción es la ventaja.</h3><p>Para deshacer la última acción,<br>recupero la más reciente.</p><p class="explanation">Apilar: push.<br>Retirar: pop.<br>Consultar sin retirar: peek.</p></div>
+  </div>
+  <footer class="slide-footer"><span>En Java, ArrayDeque suele ser la elección para una pila.</span><span class="folio">13</span></footer>
+</section>
+
+<section class="slide" data-slide id="stack-operations" data-title="Pila: operaciones y costes" data-chapter="03 / Pila" aria-labelledby="stack-ops-title" data-notes="Voy a apilar siete y luego retirarlo. Yo solo modifico la cima; los valores ocho, tres y cinco permanecen donde estaban. Con nodos enlazados, push y pop cuestan O(1) en el peor caso. Si uso un array dinámico, push es O(1) amortizado porque alguna ampliación copia elementos. ArrayDeque tiene esa salvedad amortizada. Consultar la cima no la elimina. Buscar un plato concreto dentro de toda la pila sí puede obligarme a revisar todos los valores: O(n). Antes de retirar, compruebo que no esté vacía.">
+  <header class="slide-heading"><p class="eyebrow">03 / Operar en la cima</p><h2 id="stack-ops-title">Cambiar la cima no recorre la pila.</h2><p class="lead">push(7) añade arriba; pop() devuelve 7 y restaura la pila anterior.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Pila inicial 8, 3, 5; push 7 produce 8, 3, 5, 7; pop devuelve 7 y deja 8, 3, 5"><h3>De base a cima →</h3><p>Antes: 8 → 3 → 5</p><div data-step><p>push(7): 8 → 3 → 5 → <strong>7</strong></p><p>pop() → <strong>7</strong></p><p>Después: 8 → 3 → 5</p></div></figure>
+    <div data-step><table class="costs"><caption>Pila enlazada · peor caso</caption><tbody><tr><th>push / pop en la cima</th><td>O(1)</td></tr><tr><th>peek en la cima</th><td>O(1)</td></tr><tr><th>Buscar un valor</th><td>O(n)</td></tr></tbody></table><p class="diagram-caption">Con array dinámico: push O(1) amortizado;<br>una ampliación puede costar O(n).</p></div>
+  </div>
+  <footer class="slide-footer"><span>Consultar no es retirar. Una pila vacía no tiene cima que retirar.</span><span class="folio">14</span></footer>
+</section>
+
+<!-- === QUEUE: opposite ends, first in first out === -->
+<section class="slide" data-slide id="queue-model" data-title="Cola: respetar el turno" data-chapter="04 / Cola" aria-labelledby="queue-model-title" data-notes="Yo pienso en una cola de una panadería: quien llega se coloca detrás y se atiende a quien está delante. Aquí el turno ocho llegó antes que tres y cinco. Aunque cinco sea el último añadido, sale ocho. Esa regla es FIFO, primero en entrar, primero en salir. No hablamos de ordenar números; ocho puede salir antes que tres porque llegó antes. En Java ArrayDeque suele servir para esta cola. Usaré nombres distintos para los extremos porque confundir el frente con el fondo cambia por completo el comportamiento.">
+  <header class="slide-heading"><p class="eyebrow">04 / Cola · queue</p><h2 id="queue-model-title">Entrar detrás. Salir por delante.</h2><p class="lead">Como los turnos de una panadería: FIFO, primero en entrar, primero en salir.</p></header>
+  <div class="composition">
+    <figure aria-label="Cola de turnos: frente 8, después 3 y fondo 5; sale 8 y el próximo turno entra detrás de 5"><p class="bookkeeping">← dequeue · frente / fondo · enqueue ←</p><div class="chain"><div class="node"><span>8</span></div><span class="arrow">←</span><div class="node"><span>3</span></div><span class="arrow">←</span><div class="node"><span>5</span></div></div><figcaption class="bookkeeping">Orden de llegada y de salida: 8 → 3 → 5</figcaption></figure>
+    <div class="split" data-step><p class="statement">El turno manda.<br><strong>No el valor.</strong></p><div class="rule"><h3>Dos extremos distintos</h3><p>enqueue: añadir al fondo.<br>dequeue: retirar del frente.<br>peek: consultar el frente sin retirarlo.</p></div></div>
+  </div>
+  <footer class="slide-footer"><span>En Java, ArrayDeque es una elección habitual para cola y pila.</span><span class="folio">15</span></footer>
+</section>
+
+<section class="slide" data-slide id="queue-costs" data-title="Cola: evitar el desplazamiento" data-chapter="04 / Cola" aria-labelledby="queue-cost-title" data-notes="Voy a añadir siete al fondo y atender el turno ocho del frente. Yo quiero cambiar referencias o índices, no mover a todos los clientes. Una cola enlazada con referencias al frente y al fondo consigue ambas operaciones en O(1). Un buffer circular también evita desplazamientos: al avanzar el frente reutiliza huecos. Si necesita crecer, una ampliación cuesta O(n), aunque insertar sea O(1) amortizado. La trampa es eliminar siempre la posición cero de un array desplazando el resto: esa implementación hace dequeue O(n), aunque la regla siga siendo FIFO.">
+  <header class="slide-heading"><p class="eyebrow">04 / La implementación importa</p><h2 id="queue-cost-title">Avanzar el frente, no mover la fila.</h2><p class="lead">O(1) con enlaces a ambos extremos o buffer circular sin ampliación.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Cola inicial 8, 3, 5; enqueue 7 deja 8, 3, 5, 7; dequeue devuelve 8 y deja 3, 5, 7"><h3>Frente → fondo</h3><p>Antes: 8 → 3 → 5</p><div data-step><p>enqueue(7): 8 → 3 → 5 → <strong>7</strong></p><p>dequeue() → <strong>8</strong></p><p>Después: 3 → 5 → 7</p></div></figure>
+    <div data-step><table class="costs"><caption>Cola enlazada con frente y fondo · peor caso</caption><tbody><tr><th>enqueue al fondo</th><td>O(1)</td></tr><tr><th>dequeue del frente / peek</th><td>O(1)</td></tr></tbody></table><p class="diagram-caption">Circular redimensionable: enqueue O(1) amortizado.</p><div class="rule"><h3>Trampa: desplazar el array</h3><p>Quitar el primero y mover los demás:<br><strong>dequeue O(n)</strong>.</p></div></div>
+  </div>
+  <footer class="slide-footer"><span>Una cola vacía no tiene frente que retirar.</span><span class="folio">16</span></footer>
+</section>
+
+<!-- === PRIORITY QUEUE: short bridge, not heap internals === -->
+<section class="slide" data-slide id="priority-bridge" data-title="Cola de prioridad: otra regla de salida" data-chapter="04b / Cola de prioridad" aria-labelledby="priority-title" data-notes="Ahora yo cambio la regla, no la llegada. Imagino trabajos de una impresora con una prioridad numérica acordada: uno es más urgente que tres y cinco. Aunque el trabajo con prioridad uno llegue después, saldrá antes. Una cola de prioridad mínima permite consultar el menor sin retirarlo y extraerlo cuando toca. Con un heap, peek cuesta O(1) y extract-min O(log n). Logarítmico significa que el trabajo crece lentamente al aumentar los datos. Veremos ese soporte más adelante; hoy no necesitamos sus detalles ni suponer orden entre prioridades empatadas.">
+  <header class="slide-heading"><p class="eyebrow">Puente / Cola de prioridad</p><h2 id="priority-title">Sale el más urgente, no el más antiguo.</h2><p class="lead">Impresora: menor número = mayor prioridad. Ya no es FIFO.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Llegan trabajos A prioridad 3, B prioridad 1 y C prioridad 5; peek ve B, extract-min retira B; quedan A y C"><h3>Llegada: A(3) → B(1) → C(5)</h3><p>peek() → <strong>B(1)</strong> · no lo retira</p><div data-step><p>extract-min() → <strong>B(1)</strong></p><p>Quedan: A(3), C(5)</p><p class="explanation">No prometemos orden de llegada<br>entre prioridades iguales.</p></div></figure>
+    <div data-step><table class="costs"><caption>Implementada con heap</caption><tbody><tr><th>peek del mínimo</th><td>O(1)</td></tr><tr><th>extract-min</th><td>O(log n)</td></tr><tr><th>Insertar</th><td>O(log n)*</td></tr></tbody></table><p class="diagram-caption">*Sin contar una ampliación del array;<br>con crecimiento, cota amortizada.</p><p class="explanation">El heap será su soporte.<br>Lo abriremos en su capítulo.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Una regla de prioridad no convierte todos los datos en una lista ordenada.</span><span class="folio">17</span></footer>
+</section>
+
+<!-- === HASH TABLE: key routing, collisions, load and equality === -->
+<section class="slide" data-slide id="hash-model" data-title="Tabla hash: acceder por clave" data-chapter="05 / Tabla hash" aria-labelledby="hash-model-title" data-notes="Yo imagino un guardarropa con un catálogo por etiqueta. En lugar de recordar la posición de una chaqueta, uso su clave para encontrar dónde buscarla. La función hash transforma la clave en un número y la tabla lo reduce a una cubeta. Este dibujo usa una función de ejemplo, no los índices reales de HashMap. Consulto Ana y recupero cuarenta y dos. Insertar una clave nueva añade una asociación; insertar una clave que ya existe actualiza su valor. Eliminar borra la asociación, no desplaza una fila ordenada.">
+  <header class="slide-heading"><p class="eyebrow">05 / Tabla hash</p><h2 id="hash-model-title">No recuerdes la posición. Usa la clave.</h2><p class="lead">Guardarropa: etiqueta → número de percha. Guardamos pares clave–valor.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Hash de ejemplo: Ana se dirige a cubeta 1 con percha 42; Luis a cubeta 3 con percha 17"><h3>Clave → hash → cubeta</h3><p>Ana → 1 → [Ana: 42]</p><p>Luis → 3 → [Luis: 17]</p><p class="diagram-caption">Función didáctica; no es el hash de Java.</p></figure>
+    <div class="rule" data-step><h3>Operaciones sobre la clave</h3><p>Consultar Ana → <strong>42</strong><br>Insertar Ana: 51 → actualiza a <strong>51</strong><br>Eliminar Luis → su asociación desaparece</p><p class="explanation">La clave identifica.<br>El valor es lo que recuperamos.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Una clave no es un índice elegido por quien usa la tabla.</span><span class="folio">18</span></footer>
+</section>
+
+<section class="slide" data-slide id="hash-collisions" data-title="Tabla hash: colisiones y carga" data-chapter="05 / Tabla hash" aria-labelledby="hash-collision-title" data-notes="Voy a enviar también Eva a la cubeta uno. Yo no puedo borrar Ana por esa coincidencia: son claves distintas. Eso es una colisión, dos claves terminan en la misma cubeta, aunque sus hashes completos podrían ser distintos. Aquí guardo ambas y comparo las claves para distinguirlas. La carga mide ocupación: tres entradas entre cuatro cubetas da cero coma setenta y cinco. Si crece mucho, suele convenir ampliar y redistribuir, una operación O(n). Una mala distribución todavía puede concentrar muchas claves; ampliar no garantiza por sí solo que desaparezcan las colisiones.">
+  <header class="slide-heading"><p class="eyebrow">05 / Compartir destino no es ser iguales</p><h2 id="hash-collision-title">Una colisión no debe perder un dato.</h2><p class="lead">Dos claves distintas pueden acabar en la misma cubeta.</p></header>
+  <div class="composition split">
+    <figure aria-label="4 cubetas: 0 vacía; 1 contiene Ana 42 y Eva 28 en colisión; 2 vacía; 3 contiene Luis 17"><ol class="hash-buckets"><li><span>0</span> —</li><li><span>1</span> Ana: 42 → <strong>Eva: 28</strong></li><li><span>2</span> —</li><li><span>3</span> Luis: 17</li></ol><figcaption class="bookkeeping">Ejemplo con encadenamiento por cubeta.</figcaption></figure>
+    <div class="rule" data-step><h3>Factor de carga = entradas / cubetas</h3><p>3 / 4 = <strong>0,75</strong></p><p class="explanation">No significa «75 % de cubetas ocupadas».<br>Más carga suele traer más competencia.</p><p class="explanation">Ampliar y redistribuir cuesta O(n).<br>La distribución del hash también importa.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Para encontrar Eva, distinguimos su clave de Ana dentro de la cubeta 1.</span><span class="folio">19</span></footer>
+</section>
+
+<section class="slide" data-slide id="hash-contract" data-title="Tabla hash: costes y contrato en Java" data-chapter="05 / Tabla hash" aria-labelledby="hash-contract-title" data-notes="Yo no vendo O(1) como garantía universal. Con buena distribución y carga controlada, consultar, insertar y eliminar tienen coste promedio constante; muchas colisiones pueden llevar el peor caso general a O(n). HashMap puede convertir cubetas muy pobladas en árboles bajo ciertas condiciones, pero no lo uso como promesa universal. En Java, claves iguales según equals deben devolver el mismo hashCode; lo contrario no es obligatorio. Si cambio un campo usado por esos métodos mientras la clave está guardada, puedo dejar de encontrarla. HashMap tampoco garantiza orden; para claves ordenadas existe TreeMap.">
+  <header class="slide-heading"><p class="eyebrow">05 / Rápido, con condiciones</p><h2 id="hash-contract-title">La clave debe cumplir su contrato.</h2><p class="lead">La tabla hash no mantiene orden. HashMap no ofrece garantía de orden.</p></header>
+  <div class="composition split">
+    <div><table class="costs"><caption>Tabla hash · buena distribución y carga controlada</caption><tbody><tr><th>Consultar / insertar / eliminar</th><td>O(1) promedio</td></tr><tr><th>Peor caso: muchas colisiones</th><td>O(n)</td></tr></tbody></table><p class="diagram-caption">Inserción: coste amortizado al incluir ampliaciones.<br>TreeMap sí mantiene las claves en orden.</p></div>
+    <figure class="rule" aria-label="Claves a y b de cliente 42: si a.equals(b) es true, ambos hashCode deben coincidir; compartir hash no implica ser iguales" data-step><h3>Iguales → mismo hashCode</h3><p>a = cliente 42 · b = cliente 42<br>a.equals(b) → true<br>a.hashCode() = b.hashCode()</p><p class="explanation">Mismo hash no implica igualdad.<br>No cambies campos de equals/hashCode<br>mientras la clave esté guardada.</p></figure>
+  </div>
+  <footer class="slide-footer"><span>El hash orienta la búsqueda; equals confirma la identidad.</span><span class="folio">20</span></footer>
+</section>
+
+<!-- === BINARY SEARCH TREE: order and height are separate properties === -->
+<section class="slide" data-slide id="tree-order" data-title="Árbol binario de búsqueda: conservar orden" data-chapter="06 / Árbol" aria-labelledby="tree-order-title" data-notes="Yo imagino un archivador que se divide en dos en cada decisión. Si busco cinco, comparo con ocho y voy a la izquierda; comparo con tres y voy a la derecha. Un árbol binario de búsqueda conserva menores a la izquierda y mayores a la derecha, en todo el subárbol. Aquí no hay duplicados; si los hubiera, necesitaríamos una política explícita. En Java TreeMap mantiene claves ordenadas mediante un árbol equilibrado. No cualquier árbol binario es un árbol de búsqueda: la regla del orden es un compromiso adicional.">
+  <header class="slide-heading"><p class="eyebrow">06 / Árbol binario de búsqueda · BST</p><h2 id="tree-order-title">Cada comparación elige una rama.</h2><p class="lead">Sin duplicados: izquierda &lt; nodo &lt; derecha, también en sus descendientes.</p></header>
+  <div class="composition split">
+    <svg class="diagram-svg tree-diagram" viewBox="0 0 760 430" role="img" aria-label="BST: raíz 8; hijos 3 y 12; hijos de 3: 1 y 5. Buscar 5 recorre 8, 3, 5.">
+      <path class="link" d="M380 65 L200 205 M380 65 L560 205 M200 205 L100 355 M200 205 L300 355"/>
+      <text class="label" x="0" y="30">nivel 0</text><text class="label" x="0" y="165">nivel 1</text><text class="label" x="0" y="315">nivel 2</text>
+      <circle class="shape" cx="380" cy="65" r="42"/><text x="380" y="76">8</text><circle class="shape" cx="200" cy="205" r="42"/><text x="200" y="216">3</text><circle class="shape" cx="560" cy="205" r="42"/><text x="560" y="216">12</text><circle class="shape" cx="100" cy="355" r="42"/><text x="100" y="366">1</text><circle class="shape change" cx="300" cy="355" r="42"/><text x="300" y="366">5</text>
+    </svg>
+    <div class="rule" data-step><h3>Buscar 5: 8 → 3 → 5</h3><p>Insertar 6: seguir 8 → 3 → 5<br>y enlazarlo a la derecha de 5.</p><p class="explanation">In-order: izquierda → nodo → derecha.<br>Produce el orden: <strong>1, 3, 5, 8, 12</strong>.</p><p class="diagram-caption">Útil: claves ordenadas y consultas por rango.</p></div>
+  </div>
+  <footer class="slide-footer"><span>El recorrido in-order de un BST produce valores ordenados.</span><span class="folio">21</span></footer>
+</section>
+
+<section class="slide" data-slide id="tree-height" data-title="BST: el equilibrio decide el coste" data-chapter="06 / Árbol" aria-labelledby="tree-height-title" data-notes="Voy a guardar uno, tres, cinco y ocho en ese orden en un BST sin equilibrado. Yo puedo acabar con una cadena, como una escalera que solo tiene peldaños hacia la derecha. La búsqueda deja de descartar media colección. Buscar, insertar y eliminar dependen de la altura: con equilibrio cuestan O(log n), pero degenerado llegan a O(n). Para eliminar un nodo con dos hijos puedo sustituirlo por su sucesor y eliminar después ese sucesor. En Java prefiero una colección que gestione el equilibrio cuando el orden sea un requisito.">
+  <header class="slide-heading"><p class="eyebrow">06 / Altura y eliminación</p><h2 id="tree-height-title">Tener ramas no garantiza equilibrio.</h2><p class="lead">El coste sigue la altura, no el nombre «árbol».</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="BST degenerado al insertar 1, 3, 5, 8: cada nodo tiene solo hijo derecho"><h3>Degenerado: solo hijos derechos</h3><p>1<br>　↘ 3<br>　　 ↘ 5<br>　　　 ↘ 8</p><figcaption class="bookkeeping">4 nodos · hasta 4 visitas</figcaption></figure>
+    <div data-step><table class="costs"><caption>Buscar / insertar / eliminar en BST</caption><tbody><tr><th>Promedio, con equilibrio</th><td>O(log n)</td></tr><tr><th>Peor caso, degenerado</th><td>O(n)</td></tr></tbody></table><p class="explanation">Eliminar 8 en el árbol anterior:<br>sucesor 12 ocupa su lugar.<br>Después retiramos el antiguo 12.</p><p class="diagram-caption">Si necesitas orden, una tabla hash no basta.<br>TreeMap conserva equilibrio y orden.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Equilibrado: altura logarítmica. Cadena: altura lineal.</span><span class="folio">22</span></footer>
+</section>
+
+<!-- === MIN HEAP: complete shape, local order and array bookkeeping === -->
+<section class="slide" data-slide id="heap-layout" data-title="Heap mínimo: árbol completo en un array" data-chapter="07 / Heap" aria-labelledby="heap-layout-title" data-notes="Yo retomo la impresora: necesito el trabajo más urgente, no todas las claves ordenadas. Un heap mínimo mantiene cada padre menor o igual que sus hijos. Además, su árbol es completo: todos los niveles llenos salvo quizá el último, que se ocupa de izquierda a derecha. Eso permite guardarlo en un array sin referencias. Aquí elijo índices desde cero y calculo el padre con división entera. En Java PriorityQueue usa esta idea. Tres y cinco pueden estar en cualquier orden relativo: el heap no es un BST ni una lista ordenada.">
+  <header class="slide-heading"><p class="eyebrow">07 / Heap mínimo · soporte de la prioridad</p><h2 id="heap-layout-title">El mínimo arriba. El árbol en un array.</h2><p class="lead">Árbol binario completo: último nivel de izquierda a derecha. Padre ≤ hijos.</p></header>
+  <div class="composition split">
+    <svg class="diagram-svg tree-diagram" viewBox="0 0 760 430" role="img" aria-label="Heap mínimo 1, 3, 5, 8, 7: raíz 1, hijos 3 y 5; hijos de 3: 8 y 7">
+      <path class="link" d="M380 65 L200 205 M380 65 L560 205 M200 205 L100 355 M200 205 L300 355"/>
+      <circle class="shape change" cx="380" cy="65" r="42"/><text x="380" y="76">1</text><circle class="shape" cx="200" cy="205" r="42"/><text x="200" y="216">3</text><circle class="shape" cx="560" cy="205" r="42"/><text x="560" y="216">5</text><circle class="shape" cx="100" cy="355" r="42"/><text x="100" y="366">8</text><circle class="shape" cx="300" cy="355" r="42"/><text x="300" y="366">7</text>
+    </svg>
+    <div data-step><p class="bookkeeping">Índices desde 0 · array por niveles</p><pre><code>índice: 0  1  2  3  4
+valor:  1  3  5  8  7</code></pre><p class="explanation">Padre de i: ⌊(i − 1) / 2⌋, si i &gt; 0.<br>Hijos: 2i + 1 y 2i + 2, si existen.</p><p class="diagram-caption">Para i = 1: padre 0, hijos 3 y 4.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Completo describe la forma. Mínimo describe la relación padre–hijos.</span><span class="folio">23</span></footer>
+</section>
+
+<section class="slide" data-slide id="heap-insert" data-title="Heap: insertar y hacer subir" data-chapter="07 / Heap" aria-labelledby="heap-insert-title" data-notes="Voy a añadir prioridad dos al heap anterior. Yo la coloco al final para conservar la forma completa; su padre es cinco. Como dos es menor, intercambio ambos y comparo con uno. Ahí paro porque el padre ya es menor. No ordeno todo el array: reparo solo el camino hasta la raíz. Su longitud es logarítmica. Insertar cuesta O(log n) sin una ampliación del array; con crecimiento geométrico esa cota es amortizada. Consultar el mínimo es distinto: basta leer la raíz y cuesta O(1), sin retirarla.">
+  <header class="slide-heading"><p class="eyebrow">07 / Insertar · subir por el camino al padre</p><h2 id="heap-insert-title">Añadir al final. Reparar hacia arriba.</h2><p class="lead">Insertar 2 en [1, 3, 5, 8, 7]. No ordenar toda la colección.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Insertar 2: array 1, 3, 5, 8, 7, 2; intercambiar índices 5 y 2 deja 1, 3, 2, 8, 7, 5"><h3>Índice nuevo: 5 · padre: 2</h3><p>[1, 3, 5, 8, 7, <strong>2</strong>]</p><div data-step><p>2 &lt; 5 → intercambiar</p><p>[1, 3, <strong>2</strong>, 8, 7, 5]</p><p>2 ≥ 1 → parar</p></div><figcaption class="bookkeeping">6 nodos · forma completa conservada</figcaption></figure>
+    <div data-step><table class="costs"><caption>Heap mínimo</caption><tbody><tr><th>Insertar · reparar</th><td>O(log n)</td></tr><tr><th>peek · leer la raíz</th><td>O(1)</td></tr></tbody></table><p class="diagram-caption">Sin contar ampliación del array;<br>incluyéndola, insertar es O(log n) amortizado.</p><p class="explanation">peek() devuelve 1.<br>El trabajo sigue en la cola.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Solo una cadena de ancestros puede necesitar intercambios.</span><span class="folio">24</span></footer>
+</section>
+
+<section class="slide" data-slide id="heap-extract" data-title="Heap: extraer y construir" data-chapter="07 / Heap" aria-labelledby="heap-extract-title" data-notes="Ahora yo retiro el uno y llevo el último valor, cinco, a la raíz. Comparo sus hijos y lo intercambio con el menor, dos. La reparación termina ahí. Extraer cuesta O(log n) porque desciendo como máximo la altura del heap. Para construir uno desde muchos datos no necesito insertarlos uno a uno: build-heap repara de abajo arriba en O(n), porque la mayoría de nodos están cerca de las hojas. Si lo que busco es cualquier cliente por su clave, el heap es una mala elección: esa búsqueda general sigue siendo O(n).">
+  <header class="slide-heading"><p class="eyebrow">07 / Extraer · bajar hacia el hijo menor</p><h2 id="heap-extract-title">Retirar la raíz. Reparar hacia abajo.</h2><p class="lead">La cola de prioridad necesita el siguiente mínimo, no búsquedas arbitrarias.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="Extraer 1 de 1, 3, 2, 8, 7, 5: mover 5 a raíz da 5, 3, 2, 8, 7; bajar 5 deja 2, 3, 5, 8, 7"><h3>extract-min() → 1</h3><p>Mover el último a la raíz:<br>[5, 3, 2, 8, 7]</p><div data-step><p>Intercambiar 5 con el hijo menor, 2:<br>[<strong>2</strong>, 3, 5, 8, 7]</p></div><figcaption class="bookkeeping">5 nodos · mínimo nuevo = 2</figcaption></figure>
+    <div data-step><table class="costs"><caption>Reparar no es ordenar</caption><tbody><tr><th>Extraer mínimo</th><td>O(log n)</td></tr><tr><th>build-heap · abajo arriba</th><td>O(n)</td></tr><tr><th>Buscar un valor cualquiera</th><td>O(n)</td></tr></tbody></table><p class="diagram-caption">Insertar n veces da O(n log n),<br>no la construcción lineal de build-heap.</p></div>
+  </div>
+  <footer class="slide-footer"><span>Útil: planificar tareas, eventos y prioridades. No buscar por cualquier clave.</span><span class="folio">25</span></footer>
+</section>
+
+<!-- === GRAPH: one undirected network, two representations and two walks === -->
+<section class="slide" data-slide id="graph-storage" data-title="Grafo: conexiones y representación" data-chapter="08 / Grafo" aria-labelledby="graph-storage-title" data-notes="Yo dibujo cuatro estaciones y cuatro conexiones de doble sentido. A diferencia del árbol, aquí puede haber ciclos y varios caminos entre dos estaciones. Los vértices son estaciones y las aristas son conexiones. Puedo guardar para cada estación su lista de vecinas, o reservar una matriz para todas las parejas. La lista ocupa O(V+E); la matriz O(V²), incluso con pocas conexiones. En esta red no hay pesos ni direcciones. Si fueran carreteras de sentido único o con distancias, tendría que representarlo explícitamente; no puedo deducirlo del dibujo.">
+  <header class="slide-heading"><p class="eyebrow">08 / Grafo · vértices y aristas</p><h2 id="graph-storage-title">Una red no tiene por qué ser un árbol.</h2><p class="lead">V = vértices · E = aristas. Ejemplo no dirigido y sin pesos.</p></header>
+  <div class="composition split">
+    <svg class="diagram-svg tree-diagram" viewBox="0 0 760 430" role="img" aria-label="Grafo de 4 vértices A, B, C, D y 4 aristas no dirigidas: A-B, A-C, B-D, C-D">
+      <path class="link" d="M160 70 H560 M160 70 V350 M560 70 V350 M160 350 H560"/>
+      <circle class="shape" cx="160" cy="70" r="44"/><text x="160" y="81">A</text><circle class="shape" cx="560" cy="70" r="44"/><text x="560" y="81">B</text><circle class="shape" cx="160" cy="350" r="44"/><text x="160" y="361">C</text><circle class="shape" cx="560" cy="350" r="44"/><text x="560" y="361">D</text><text class="label" x="280" y="220">V = 4 · E = 4</text>
+    </svg>
+    <div data-step><pre><code>Lista de adyacencia:
+A: B, C     B: A, D
+C: A, D     D: B, C</code></pre><p class="explanation">Lista: memoria O(V+E).<br>Matriz de adyacencia: memoria O(V²).</p><p class="diagram-caption">En una matriz, fila A / columna B = 1.<br>Para grafos dispersos, suele sobrar espacio.</p></div>
+  </div>
+  <footer class="slide-footer"><span>La representación cambia memoria y coste de recorrer vecinos.</span><span class="folio">26</span></footer>
+</section>
+
+<section class="slide" data-slide id="graph-bfs" data-title="BFS: explorar por niveles con una cola" data-chapter="08 / Grafo" aria-labelledby="graph-bfs-title" data-notes="Voy a salir de A y explorar por distancia en número de conexiones. Yo uso una cola FIFO y marco cada vértice al encolarlo, para no repetirlo por el ciclo. Tras A entran B y C; al procesar B descubro D. Cuando procese C, D ya estará marcado. Guardando el predecesor recupero A, B, D como camino mínimo de dos aristas. BFS cuesta O(V+E) con listas de adyacencia. Esa garantía de camino mínimo requiere un grafo sin pesos, o pesos iguales; no sirve como promesa para distancias distintas.">
+  <header class="slide-heading"><p class="eyebrow">08 / BFS · búsqueda en anchura</p><h2 id="graph-bfs-title">Primero los vecinos. Después sus vecinos.</h2><p class="lead">BFS usa una cola. Encuentra caminos mínimos en grafos sin pesos.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="BFS desde A: nivel 0 A, nivel 1 B y C, nivel 2 D; cola A, luego B C, luego C D, luego D"><h3>Niveles desde A</h3><p>0 / A<br>1 / B, C<br>2 / D</p><figcaption class="bookkeeping">Camino mínimo: A → B → D · 2 aristas</figcaption></figure>
+    <div class="rule" data-step><h3>Cola: frente → fondo</h3><p>[A] → [B, C] → [C, D] → [D] → []</p><p class="explanation">Marcar al encolar evita duplicados.<br>Guardar predecesores reconstruye el camino.</p><p class="diagram-caption">Tiempo O(V+E) con listas de adyacencia.<br>Con matriz, recorrer vecinos puede dar O(V²).</p></div>
+  </div>
+  <footer class="slide-footer"><span>En redes desconectadas, desde A solo alcanzamos su componente.</span><span class="folio">27</span></footer>
+</section>
+
+<section class="slide" data-slide id="graph-dfs" data-title="DFS: profundizar y retroceder" data-chapter="08 / Grafo" aria-labelledby="graph-dfs-title" data-notes="Ahora yo sigo una rama hasta donde pueda y después retrocedo, como al explorar un laberinto dejando marcas. Desde A elijo B, después D y después C. Uso una pila o la pila de llamadas mediante recursión; marcar visitados evita girar para siempre en el ciclo. El orden depende del orden de vecinos. DFS cuesta O(V+E) con listas, pero no garantiza caminos mínimos: aquí llega a C por tres aristas aunque A conecta directamente con C. Lo usaría para explorar componentes o detectar ciclos con el seguimiento adecuado, no para buscar la ruta más corta.">
+  <header class="slide-heading"><p class="eyebrow">08 / DFS · búsqueda en profundidad</p><h2 id="graph-dfs-title">Agotar una rama. Después retroceder.</h2><p class="lead">DFS usa una pila o recursión. No garantiza el camino más corto.</p></header>
+  <div class="composition split">
+    <figure class="rule" aria-label="DFS en el mismo grafo: A, B, D, C; camino a C de 3 aristas frente a conexión directa A-C de 1 arista"><h3>Un orden posible: A → B → D → C</h3><p>Pila de llamadas al llegar a C:<br>[A, B, D, C]</p><div data-step><p>Retroceso: C → D → B → A</p></div><figcaption class="bookkeeping">Hasta C: 3 aristas · mínimo real: 1</figcaption></figure>
+    <div class="rule" data-step><h3>Mismo coste. Distinta promesa.</h3><p>DFS: O(V+E), con listas.<br>BFS: O(V+E), con listas.</p><p class="explanation">Ambos requieren visitados.<br>Para recorrer toda una red desconectada,<br>reiniciar en cada vértice no visitado.</p><p class="diagram-caption">BFS: distancia sin pesos.<br>DFS: exploración en profundidad.</p></div>
+  </div>
+  <footer class="slide-footer"><span>La recursión consume pila: cuidado con redes muy profundas.</span><span class="folio">28</span></footer>
+</section>
+
+<!-- === CLOSING: a readable decision rail, not a card collection === -->
+<section class="slide" data-slide id="decision-guide" data-title="Guía de decisión: la operación manda" data-chapter="Cierre" aria-labelledby="decision-title" data-notes="Yo vuelvo a la pregunta inicial: qué voy a hacer más veces. Esta tabla no declara una ganadora; relaciona una necesidad con una estructura y con las condiciones de su coste. Para cambiar enlaces necesito el anterior, para una cola rápida necesito ambos extremos y para el árbol necesito equilibrio. Si me piden claves ordenadas, no elijo una tabla hash por su promedio constante. Si necesito encontrar cualquier dato, no elijo un heap por su raíz rápida. La matriz tampoco es mi primera opción para una red grande y dispersa.">
+  <header class="slide-heading"><p class="eyebrow">Cierre / Ocho estructuras, ocho compromisos</p><h2 id="decision-title">Elige por el trabajo, no por el nombre.</h2><p class="lead">Costes bajo los supuestos indicados; n elementos, V vértices, E aristas.</p></header>
+  <div class="composition">
+    <figure aria-label="Guía de las 8 estructuras con operación principal y coste condicionado">
+      <table class="costs decision-table"><caption>Necesidad → estructura → coste principal</caption><thead><tr><th>Necesito…</th><th>Elijo…</th><th>Coste y condición</th></tr></thead><tbody>
+        <tr><th>Una posición conocida</th><td>Array</td><td>Acceso O(1); buscar sin orden O(n)</td></tr>
+        <tr><th>Cambiar enlaces locales</th><td>Lista enlazada</td><td>O(1) con anterior; localizar O(n)</td></tr>
+        <tr><th>Deshacer lo último</th><td>Pila</td><td>push / pop O(1), enlazada</td></tr>
+        <tr><th>Respetar turnos</th><td>Cola</td><td>enqueue / dequeue O(1), con ambos extremos</td></tr>
+        <tr><th>Consultar por clave, sin orden</th><td>Tabla hash</td><td>O(1) promedio*; peor O(n)</td></tr>
+        <tr><th>Claves y rangos ordenados</th><td>BST equilibrado</td><td>Buscar / insertar / eliminar O(log n)</td></tr>
+        <tr><th>La siguiente prioridad</th><td>Heap</td><td>peek O(1); insertar / extraer O(log n)**</td></tr>
+        <tr><th>Explorar conexiones</th><td>Grafo con listas</td><td>BFS / DFS O(V+E)</td></tr>
+      </tbody></table>
+      <figcaption class="bookkeeping" data-step>*Buena distribución y carga; inserción amortizada. **Inserción amortizada si crece el array.</figcaption>
+    </figure>
+  </div>
+  <footer class="slide-footer"><span>No: hash para ordenar · heap para buscar · matriz para una red dispersa.</span><span class="folio">29</span></footer>
+</section>
+
+<section class="slide" data-slide id="closing" data-title="Organizar es elegir un compromiso" data-chapter="Cierre" aria-labelledby="closing-title" data-notes="Para terminar, yo propongo un ejercicio pequeño: guardar tareas con nombre, orden de llegada y prioridad. Primero necesito atenderlas por turno y elijo una cola. Después cambia el requisito: atender primero la más urgente; ahora justifico una cola de prioridad con heap. Si además necesito localizar una tarea por nombre, añado un índice por clave, no finjo que el heap lo resuelve todo. En Java las colecciones son herramientas, no respuestas automáticas. Quiero que salgamos sabiendo explicar qué operación favorecemos, qué pagamos y cuándo tendríamos que cambiar de elección.">
+  <header class="slide-heading"><p class="eyebrow">Cierre / Del dibujo a una decisión defendible</p><h2 id="closing-title">Organizar datos es elegir un compromiso.</h2><p class="lead">No memorices una ganadora. Haz explícito qué necesitas y qué estás pagando.</p></header>
+  <div class="composition">
+    <figure class="rule" aria-label="Ejercicio con 3 tareas: A prioridad 3, B prioridad 1, C prioridad 5; por llegada sale A, por urgencia sale B"><h3>Pruébalo con tres tareas: A(3), B(1), C(5)</h3><p>Por llegada → cola → sale A.<br>Por urgencia → heap mínimo → sale B.<br>Por nombre → índice hash adicional → consultar C.</p><figcaption class="bookkeeping" data-step>1 / Operación dominante → 2 / Invariante → 3 / Coste y límites</figcaption></figure>
+    <p class="explanation" data-step>Explica tu elección. Cambia el requisito. Vuelve a elegir.<br><strong>Daniel Españadero</strong></p>
+  </div>
+  <footer class="slide-footer"><span>Guardar. Conectar. Encontrar. Con criterio.</span><span class="folio">30</span></footer>
+</section>
