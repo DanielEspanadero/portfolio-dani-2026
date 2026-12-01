@@ -311,7 +311,33 @@ code { font-family: var(--mono); }
 .deck-ready .motion-token:not(.is-moved) { transform: translateY(-90px); }
 .motion-token.is-moved { transform: translateY(0); }
 .motion-script { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-.motion-script span { border: 2px solid var(--line); padding: 12px 18px; font: 24px/1.4 var(--mono); color: var(--muted); }
+.motion-script :is(span, button) { border: 2px solid var(--line); padding: 12px 18px; font: 24px/1.4 var(--mono); color: var(--muted); }
+.motion-script button { background: var(--stage-bg); cursor: pointer; }
+.motion-script button:focus-visible { outline: 4px solid var(--cyan); outline-offset: 4px; }
+/* S12: the pink touring cursor is NOT an audience choice. Once chosen,
+   only the cyan filled/double-framed card earns the explicit selection tag. */
+.decision-chosen .decision-rail .motion-node {
+  border-color: var(--line); outline: none; background: var(--stage-bg);
+  color: var(--muted); box-shadow: none; transition: none;
+}
+.decision-chosen .decision-rail .motion-node.is-selected {
+  border-color: var(--cyan); outline: 10px double var(--cyan); outline-offset: 7px;
+  background: #123942; color: var(--text);
+}
+.decision-chosen .decision-rail .motion-node.is-selected::before {
+  content: 'elegida'; position: absolute; top: 18px; right: 18px;
+  padding: 5px 12px; background: var(--cyan); color: var(--stage-bg);
+  font: 700 26px/1.2 var(--sans); border-radius: 4px;
+}
+/* Consequences still follow the existing beat; no parallel reveal path. */
+.deck-ready :is(#decision-positions, #decision-networks) .motion-node:not(.is-visiting) small { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .deck-ready :is(#decision-positions, #decision-networks) [data-motion]:not(.decision-chosen) .motion-node small { visibility: visible; }
+}
+@media print {
+  .deck-ready :is(#decision-positions, #decision-networks) .motion-node small { visibility: visible !important; }
+}
+.motion-restarting, .motion-restarting * { transition: none !important; }
 .motion-script .is-current { border-color: var(--pink); color: var(--text); box-shadow: inset 0 -4px var(--pink); }
 .motion-stack .motion-rail { flex-direction: column-reverse; align-items: flex-start; gap: 8px; padding: 0; min-height: 290px; }
 .motion-stack .motion-node { flex-basis: auto; width: 380px; min-height: 70px; padding: 8px 24px; grid-auto-flow: column; }

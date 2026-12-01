@@ -12,7 +12,19 @@ export function initDiagramMotion(doc = document, win = window) {
   const motions = [...deck.querySelectorAll('[data-motion]')].map(block => {
     const slide = block.closest('[data-slide]');
     const nodes = [...block.querySelectorAll('[data-motion-id]')];
-    const steps = [...block.querySelectorAll('[data-motion-step]')];
+    const decision = ['decision-positions', 'decision-networks'].includes(slide?.id);
+    // Enhance the existing chips, preserving their text, order and step targets.
+    const steps = [...block.querySelectorAll('[data-motion-step]')].map(step => {
+      if (!decision) return step;
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.dataset.motionStep = step.dataset.motionStep;
+      if (step.dataset.state) button.dataset.state = step.dataset.state;
+      button.textContent = step.textContent;
+      button.setAttribute('aria-pressed', 'false');
+      step.replaceWith(button);
+      return button;
+    });
     // A scene whose active node already carries an explicit outline opts out:
     // a marker would double the signal and can straddle the panel rule.
     const wantsCursor = block.dataset.motionCursor !== 'none';
@@ -28,9 +40,18 @@ export function initDiagramMotion(doc = document, win = window) {
     let timer = null;
     let running = false;
     let index = 0;
+    let frozen = false;
+    let chosen = false;
+    let deadline = 0;
+    let remaining = 800;
+    let pausedAnimations = [];
     function apply(end) {
       nodes.forEach(node => node.classList.remove(...states));
-      steps.forEach((step, offset) => step.classList.toggle('is-current', offset === end));
+      steps.forEach((step, offset) => {
+        step.classList.toggle('is-current', offset === end);
+        if (decision) step.setAttribute('aria-pressed', String(chosen && offset === end));
+      });
+      if (decision) nodes.forEach(node => node.classList.toggle('is-selected', chosen && node.dataset.motionId === steps[end].dataset.motionStep));
       for (let offset = 0; offset <= end; offset++) {
         const step = steps[offset];
         const state = step.dataset.state || 'is-visiting';
@@ -62,8 +83,69 @@ export function initDiagramMotion(doc = document, win = window) {
       apply(index);
       const last = index === steps.length - 1;
       index = last ? 0 : index + 1;
-      timer = win.setTimeout(tick, last ? 2000 : 800);
+      schedule(last ? 2000 : 800);
     }
+    function schedule(delay) {
+      remaining = delay;
+      deadline = win.performance.now() + delay;
+      timer = win.setTimeout(tick, delay);
+    }
+    function stop() {
+      win.clearTimeout(timer);
+      timer = null;
+    }
+    function settle() {
+      pausedAnimations.forEach(animation => animation.finish());
+      pausedAnimations = [];
+      block.getAnimations({ subtree: true }).forEach(animation => {
+        if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
+      });
+    }
+    function restart() {
+      stop();
+      settle();
+      chosen = false;
+      block.classList.remove('decision-chosen');
+      nodes.forEach(node => node.classList.remove('is-selected'));
+      steps.forEach(step => { if (decision) step.setAttribute('aria-pressed', 'false'); });
+      index = 0;
+      running = false;
+      // A repeat is a cut to the first pose, not a backwards cursor journey.
+      block.classList.add('motion-restarting');
+      if (!reveal?.classList.contains('step-pending') && steps.length) {
+        apply(preference.matches ? steps.length - 1 : 0);
+        index = 1 % steps.length;
+        remaining = steps.length === 1 ? 2000 : 800;
+        running = true;
+        if (!frozen && !preference.matches) schedule(remaining);
+      }
+      block.getBoundingClientRect();
+      block.classList.remove('motion-restarting');
+      sync();
+    }
+    function freeze() {
+      frozen = !frozen;
+      if (frozen) {
+        if (timer !== null) remaining = Math.max(0, deadline - win.performance.now());
+        stop();
+        pausedAnimations = block.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running');
+        pausedAnimations.forEach(animation => animation.pause());
+      } else {
+        pausedAnimations.forEach(animation => animation.play());
+        pausedAnimations = [];
+        if (running && !chosen && !preference.matches) schedule(remaining);
+        else sync();
+      }
+    }
+    function choose(offset) {
+      stop();
+      settle();
+      chosen = true;
+      block.classList.add('decision-chosen');
+      running = true;
+      apply(offset); // The loop, keyboard and pointer all use the same reveal.
+    }
+    if (decision) steps.forEach((step, offset) => step.addEventListener('click', () => choose(offset)));
     function sync() {
       const visible = slide?.classList.contains('active') && !slide.hidden && !doc.hidden;
       // The player owns reveal state, including Space, Previous and URL re-entry.
@@ -81,16 +163,25 @@ export function initDiagramMotion(doc = document, win = window) {
         win.clearTimeout(timer);
         timer = null;
         running = false;
-        if (preference.matches && steps.length) apply(steps.length - 1);
+        if (!slide?.classList.contains('active') || slide.hidden) {
+          frozen = false;
+          chosen = false;
+          block.classList.remove('decision-chosen');
+          nodes.forEach(node => node.classList.remove('is-selected'));
+          steps.forEach(step => { if (decision) step.setAttribute('aria-pressed', 'false'); });
+          settle();
+        }
+        if (preference.matches && steps.length && !chosen) apply(steps.length - 1);
         return;
       }
+      if (frozen || chosen) return;
       if (!running && steps.length) {
         running = true;
         index = 0;
         tick();
       }
     }
-    return { sync, slide };
+    return { sync, slide, restart, freeze, choose: decision ? choose : null };
   });
   const syncMotion = () => motions.forEach(motion => motion.sync());
   // Observe only player-owned slide/reveal classes, never our own node classes.
@@ -99,6 +190,20 @@ export function initDiagramMotion(doc = document, win = window) {
       record.target.matches('.motion-script[data-step]'))) syncMotion();
   });
   motionObserver.observe(deck, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  doc.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      doc.querySelector('dialog[open]') || event.target?.closest?.('input, select, textarea, button, a, summary, [contenteditable]')) return;
+    const key = event.key.toLowerCase();
+    const active = motions.filter(motion => motion.slide?.classList.contains('active') && !motion.slide.hidden);
+    const targets = /^[1-4]$/.test(key) ? active.filter(motion => motion.choose) : active;
+    if (!targets.length || !['r', 'p', '1', '2', '3', '4'].includes(key)) return;
+    event.preventDefault();
+    targets.forEach(motion => {
+      if (key === 'r') motion.restart();
+      else if (key === 'p') motion.freeze();
+      else motion.choose(Number(key) - 1);
+    });
+  });
   preference.addEventListener('change', syncMotion);
   doc.addEventListener('visibilitychange', syncMotion);
   syncMotion();

@@ -141,7 +141,14 @@ let selectedCases = 0;
 try {
 for (const id of requiredMotionCases) assert.ok(slideIds.includes(id), `missing motion case ${id}`);
 const openerIds = [...assets.slides.matchAll(/<section class="slide chapter-opener"[^>]+id="([^"]+)"/g)].map(match => match[1]);
-for (const [name, slide, reduced, immersive, size, predictionView] of slideIds.flatMap((id, index) => [
+const interactionCases = [
+  ['record-repeat', 'array-search'], ['record-gate', 'array-drawers'],
+  ['record-freeze', 'array-search'], ['record-keys', 'array-search'],
+  ['decision-positions-key', 'decision-positions'], ['decision-networks-key', 'decision-networks'],
+  ['decision-mouse', 'decision-positions'], ['decision-reduced', 'decision-networks'],
+  ['decision-cursor', 'decision-positions'],
+];
+for (const [name, slide, reduced, immersive, size, predictionView] of [...slideIds.flatMap((id, index) => [
   ...[false, true].flatMap(immersive => [false, true].map(reduced => [
     id + (immersive ? '-immersive' : '') + (reduced ? '-reduced' : ''),
     index + 1, reduced, immersive, '1280,720', false,
@@ -149,12 +156,161 @@ for (const [name, slide, reduced, immersive, size, predictionView] of slideIds.f
   ...(openerIds.includes(id) ? [false, true].map(reduced => [
     id + '-prediction' + (reduced ? '-reduced' : ''), index + 1, reduced, false, '1280,720', true,
   ]) : []),
-])) {
+]), ...interactionCases.map(([name, id]) => [name, slideIds.indexOf(id) + 1, name === 'decision-reduced', false, '1280,720', false])]) {
   if (process.env.ONLY_CASE && name !== process.env.ONLY_CASE) continue;
   selectedCases++;
   // Keep this branch entirely synchronous: immersive motion can starve Chrome's
   // virtual-time timers. Windowed cases below own the temporal behaviour checks.
-  const probe = immersive ? `
+  const interaction = interactionCases.some(([candidate]) => candidate === name);
+  const probe = interaction ? `
+const failures = [];
+try {
+  await document.fonts.ready;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const key = (key, extra = {}) => {
+    const event = new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true, ...extra});
+    document.dispatchEvent(event); return event;
+  };
+  const slide = document.querySelector('.slide.active');
+  const scene = slide.querySelector('[data-motion]');
+  const chips = () => [...scene.querySelectorAll('[data-motion-step]')];
+  const nodes = [...scene.querySelectorAll('[data-motion-id]')];
+  const beat = () => chips().findIndex(chip => chip.classList.contains('is-current'));
+  const snapshot = () => nodes.map(node => node.className.baseVal ?? node.className).join('|') + '/' + beat();
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+  const hash = location.hash, historyLength = history.length;
+  const name = ${JSON.stringify(name)};
+  if (name === 'record-repeat' || name === 'record-gate') {
+    if (name === 'record-gate') {
+      key('r'); await wait(1800);
+      check(beat() === -1 && !scene.querySelector('.is-visiting, .is-active, .is-moved'), 'R bypassed unanswered prediction');
+      check(getComputedStyle(scene.querySelector('[data-prediction-answer]')).visibility === 'hidden', 'R painted gated answer');
+      key(' '); await wait(0);
+    }
+    key('r'); await wait(0);
+    const sequence = [snapshot()];
+    check(beat() === 0, 'R did not start at first beat');
+    for (let i = 1; i < chips().length; i++) { await wait(810); sequence.push(snapshot()); check(beat() === i, 'first sequence out of order'); }
+    key('r'); await wait(0);
+    check(snapshot() === sequence[0], 'R did not restore initial visible pose');
+    for (let i = 1; i < chips().length; i++) { await wait(810); check(snapshot() === sequence[i], 'repeat sequence differs at beat ' + i); }
+    check(location.hash === hash && history.length === historyLength, 'R touched navigation/history');
+  }
+  if (name === 'record-freeze') {
+    key('r'); await wait(300); key('p');
+    const frozen = snapshot();
+    const painted = () => nodes.map(node => getComputedStyle(node).transform).join('|') + scene.querySelector('.motion-cursor').getBoundingClientRect().x;
+    const pose = painted();
+    await wait(1800);
+    check(snapshot() === frozen && painted() === pose, 'P failed to freeze visible scene in place');
+    key('p'); await wait(510);
+    check(beat() === 1, 'release did not resume remaining beat time');
+    await wait(800); check(beat() === 2, 'release did not continue sequence');
+    check(location.hash === hash && history.length === historyLength, 'P touched navigation/history');
+  }
+  if (name === 'record-keys') {
+    const returnToSlide = async () => { history.replaceState(null, '', hash); window.dispatchEvent(new HashChangeEvent('hashchange')); await wait(0); };
+    const counter = document.getElementById('slide-counter');
+    const initialCounter = counter.textContent;
+    key(' '); check(counter.textContent !== initialCounter && location.hash === hash, 'Space no longer reveals');
+    key('ArrowLeft'); check(counter.textContent === initialCounter, 'Left no longer reverses reveal');
+    key('ArrowRight'); check(counter.textContent !== initialCounter, 'Right no longer reveals');
+    await returnToSlide();
+    key('i'); check(document.getElementById('slide-index').open, 'I no longer opens index');
+    key('Escape'); check(!document.getElementById('slide-index').open, 'Escape no longer closes index');
+    key('n'); check(document.getElementById('presenter-notes').open, 'N no longer opens notes');
+    key('Escape'); check(!document.getElementById('presenter-notes').open, 'Escape no longer closes notes');
+    let fullscreenCalls = 0;
+    document.documentElement.requestFullscreen = async () => { fullscreenCalls++; };
+    key('f'); check(fullscreenCalls === 1, 'F no longer requests fullscreen');
+    for (const value of ['ArrowRight', 'ArrowLeft', ' ', 'PageDown', 'PageUp', 'Home', 'End', 'i', 'f', 'n', 'Escape']) {
+      // A capture listener sees the key before either player; no deck-local
+      // handler may stop it reaching the shared player's document listener.
+      let delivered = false;
+      const listener = event => { if (event.key === value) delivered = true; };
+      document.addEventListener('keydown', listener);
+      key(value); document.removeEventListener('keydown', listener);
+      check(delivered, 'shared key shadowed: ' + value);
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+    }
+    history.replaceState(null, '', hash); window.dispatchEvent(new HashChangeEvent('hashchange')); await wait(0);
+    const before = snapshot();
+    check(!key('p', {ctrlKey: true}).defaultPrevented, 'modified P captured');
+    check(!key('r', {isComposing: true}).defaultPrevented, 'composing R captured');
+    document.getElementById('index-toggle').click();
+    check(!key('r').defaultPrevented && snapshot() === before, 'R captured inside dialog');
+    document.querySelector('dialog[open]').close();
+    const button = document.getElementById('next-slide');
+    const event = new KeyboardEvent('keydown', {key:'p', bubbles:true, cancelable:true}); button.dispatchEvent(event);
+    check(!event.defaultPrevented, 'P captured from focused control');
+  }
+  if (name.startsWith('decision-')) {
+    if (${reduced}) {
+      check(beat() === chips().length - 1 && nodes.every(node => getComputedStyle(node.querySelector('small')).visibility === 'visible'), 'reduced initial final state lost');
+    }
+    const checkSelection = index => {
+      const selected = scene.querySelectorAll('.motion-node.is-selected');
+      check(selected.length === 1 && selected[0] === nodes[index], 'expected exactly one selected option');
+      const style = getComputedStyle(nodes[index]);
+      const cursor = scene.querySelector('.motion-cursor');
+      check(style.outlineStyle === 'double' && parseFloat(style.outlineWidth) >= 8 && style.outlineColor !== getComputedStyle(cursor).color, 'selection shares cursor colour/shape or is too weak');
+      check(getComputedStyle(nodes[index], '::before').content === '"elegida"', 'selection lacks explicit elegida tag');
+      for (const node of nodes.filter((_, i) => i !== index)) {
+        const inactive = getComputedStyle(node);
+        check(!node.classList.contains('is-selected') && inactive.outlineStyle === 'none' && inactive.borderColor !== style.borderColor && inactive.backgroundColor !== style.backgroundColor, 'inactive option looks selected');
+      }
+    };
+    if (name === 'decision-cursor') {
+      // Land the tour on Lista, then choose Pila while the unchanged cursor
+      // is still departing Lista. Pause through the public recording control.
+      key('r'); await wait(810);
+      for (const animation of scene.getAnimations({subtree:true})) if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
+      check(beat() === 1, 'tour did not reach Lista');
+      key('3'); key('p'); await wait(0);
+      checkSelection(2);
+      const cursor = scene.querySelector('.motion-cursor').getBoundingClientRect();
+      const visitor = nodes.reduce((nearest, node) => Math.abs(node.getBoundingClientRect().x + node.getBoundingClientRect().width / 2 - (cursor.x + cursor.width / 2)) < Math.abs(nearest.getBoundingClientRect().x + nearest.getBoundingClientRect().width / 2 - (cursor.x + cursor.width / 2)) ? node : nearest);
+      check(visitor === nodes[1] && !visitor.classList.contains('is-selected'), 'unselected cursor visitor marked selected / reproduction lost');
+    }
+    const select = async index => {
+      if (name === 'decision-mouse') chips()[index].click(); else key(String(index + 1));
+      await wait(0);
+      for (const animation of slide.getAnimations({subtree:true})) if (animation.playState !== 'paused' && animation.effect.getTiming().iterations !== Infinity) animation.finish();
+      check(beat() === index, 'choice did not select existing reveal step ' + index);
+      checkSelection(index);
+      chips().forEach((chip, i) => {
+        check(chip.tagName === 'BUTTON' && chip.getAttribute('aria-pressed') === String(i === index), 'chip not accessible/exclusive ' + i);
+        const node = nodes.find(node => node.dataset.motionId === chip.dataset.motionStep);
+        check(node.classList.contains('is-visiting') === (i === index), 'other option selected ' + i);
+        const consequence = node.querySelector('small');
+        check((getComputedStyle(consequence).visibility === 'visible') === (i === index), 'consequence paint not exclusive ' + i);
+        if (i === index) {
+          const box = consequence.getBoundingClientRect(), stage = slide.getBoundingClientRect();
+          check(box.height > 8 && parseFloat(getComputedStyle(consequence).fontSize) >= 23 && box.left >= stage.left && box.right <= stage.right, 'selected consequence not legible/in stage');
+        }
+      });
+    };
+    if (name !== 'decision-cursor') for (const index of [0, 3, 1, 2]) await select(index);
+    const chosen = snapshot(); await wait(1800); check(snapshot() === chosen, 'choice overwritten by automatic loop');
+    check(location.hash === hash && history.length === historyLength, 'selection touched navigation/history');
+    document.getElementById('next-slide').click(); await wait(0);
+    check(!slide.querySelector('.explanation').classList.contains('step-pending'), 'existing step reveal broken');
+    check(snapshot() === chosen, 'ordinary reveal cleared choice');
+    if (${reduced}) check(!slide.getAnimations({subtree:true}).some(a => a.playState === 'running'), 'reduced selection animating');
+    if (name !== 'decision-cursor') {
+      key('r'); await wait(0);
+      check(!scene.querySelector('.is-selected') && chips().every(chip => chip.getAttribute('aria-pressed') === 'false'), 'repeat retained audience choice');
+      check(beat() === (${reduced} ? chips().length - 1 : 0), 'repeat lost ordinary tour / reduced final state');
+      // Restore the key-selected pose for visual evidence.
+      await select(2);
+    }
+  }
+} catch (error) { failures.push(error.stack); }
+Object.defineProperty(document, 'hidden', {configurable:true, value:true}); document.dispatchEvent(new Event('visibilitychange'));
+for (const animation of document.querySelector('.slide.active').getAnimations({subtree:true})) if (animation.playState !== 'paused' && animation.effect.getTiming().iterations !== Infinity) animation.finish();
+const proof = document.createElement('output'); proof.id = 'browser-proof'; proof.hidden = true;
+proof.textContent = failures.length ? failures.join(', ') : 'PASS ${name}'; document.body.append(proof);
+` : immersive ? `
 const failures = [];
 try {
   document.body.classList.add('immersive');
@@ -542,7 +698,7 @@ document.title = proof.textContent;
   }
   if (passed) {
     passedCases++;
-    console.log(`PASS ${name}: screenshot, fixed 16:9 fit, active visibility, content bounds, ${immersive ? 'synchronous immersive badge paint/anchor, scene area' : 'N/Escape, motion timing/pause/replay' + (reduced ? ', static final state' : '')}`);
+    console.log(`PASS ${name}: ${interaction ? 'public interaction, visible beat/consequence and navigation preservation' : 'screenshot, fixed 16:9 fit, active visibility, content bounds'}, ${immersive ? 'synchronous immersive badge paint/anchor, scene area' : 'N/Escape, motion timing/pause/replay' + (reduced ? ', static final state' : '')}`);
   }
 }
 console.log(`Browser cases: ${passedCases} passed, ${failedCases.length} failed, ${selectedCases} selected`);

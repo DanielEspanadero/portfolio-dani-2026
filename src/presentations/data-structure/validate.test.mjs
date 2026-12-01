@@ -22,7 +22,7 @@ test('online and offline preserve identical inline assets and shared shell SEO',
     for (const key of ['og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description']) assert.ok(html.includes(key));
     assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+rel="stylesheet"/);
     assert.doesNotMatch(controller, /^import\b|^export\s/gm);
-    assert.match(html, /N notas/);
+    assert.match(html, /N notas · R repetir · P pausar · 1–4 elegir en el cierre/);
   }
   assert.ok(controller.includes("rail.id = 'structure-progress'"), 'offline includes runtime progress module');
   const wiring = read('./document.ts');
