@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inventario observado de tokens del portfolio y de los decks Patrones, ODD, Software Factory y SDD.">
+<title>Sistema de diseño — portfolio-dani-2026</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Aliases scoped by source namespace; original names are printed below. */
+    --site-color-bg: #05070d;
+    --site-color-bg-soft: #090e19;
+    --site-color-surface: #0d1322;
+    --site-color-surface-strong: #121b2d;
+    --site-color-text: #f8fafc;
+    --site-color-text-muted: #9ba8bd;
+    --site-color-border: rgba(148, 163, 184, 0.18);
+    --site-color-primary: #34d399;
+    --site-color-primary-soft: rgba(52, 211, 153, 0.14);
+    --site-color-accent: #a7f3d0;
+    --site-color-warm: #f8c77e;
+    --site-container: 1180px;
+    --site-container-gutter: clamp(1.5rem, 5vw, 2.25rem);
+    --site-section-space: clamp(4rem, 8vw, 6rem);
+    --site-section-space-sm: clamp(3rem, 7vw, 4.5rem);
+    --site-radius-sm: 0.75rem;
+    --site-radius-md: 1rem;
+    --site-radius-lg: 1.5rem;
+    --site-shadow-soft: 0 24px 80px rgba(0, 0, 0, 0.28);
+    --patrones-bg: #08060b;
+    --patrones-panel: #0e0a12;
+    --patrones-text: #fdf6fa;
+    --patrones-muted: #b9a6b2;
+    --patrones-accent: #ff2a85;
+    --patrones-accent-dim: #b81e6e;
+    --patrones-accent-soft: rgba(255, 42, 133, .14);
+    --patrones-accent-line: rgba(255, 42, 133, .34);
+    --patrones-warm: #ffa8c8;
+    --patrones-green: #9ae1bd;
+    --patrones-border: rgba(255, 255, 255, .1);
+    --patrones-border-strong: rgba(255, 255, 255, .18);
+    --odd-stage-bg: #07040a;
+    --odd-bg: #07040a;
+    --odd-ink: #fbf6fa;
+    --odd-ink-soft: #d6cbdc;
+    --odd-muted: #9a8fa4;
+    --odd-fuchsia: #ff2a85;
+    --odd-magenta: #b81e6e;
+    --odd-fuchsia-soft: rgba(255, 42, 133, .1);
+    --odd-line: rgba(255, 255, 255, .1);
+    --odd-line-strong: rgba(255, 255, 255, .18);
+    --odd-panel: rgba(255, 255, 255, .035);
+    --factory-stage-bg: #101719;
+    --factory-slide-bg: #172127;
+    --factory-paper: #e9eeeb;
+    --factory-cyan: #94c9d2;
+    --factory-amber: #ffc36a;
+    --sdd-stage-bg: #070809;
+    --sdd-bg: #0e0f12;
+    --sdd-paper: #16181d;
+    --sdd-panel-alt: #1f2229;
+    --sdd-ink: #f0f2f5;
+    --sdd-line: #2e323b;
+    --sdd-pink: #ff2a85;
+    --sdd-pink-glow: rgba(255, 42, 133, 0.18);
+    --sdd-muted: #9aa0a6;
+    /* System-only fallbacks, not replacements for production font tokens. */
+    --board-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --board-serif: Georgia, 'Times New Roman', serif;
+    --board-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--site-color-bg); }
+  body { width: 1440px; max-width: 100%; margin: auto; padding: var(--site-section-space) var(--site-container-gutter); color: var(--site-color-text); font: 16px/1.6 var(--board-sans); }
+  h1, h2, h3, p, dl { margin: 0; }
+  h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; }
+  h2 { font-size: 28px; line-height: 1.2; color: var(--site-color-accent); margin-bottom: 24px; }
+  h3 { font-size: 20px; margin-bottom: 12px; }
+  p + p { margin-top: 12px; }
+  code, pre, dt, dd, .source, .meta { font-family: var(--board-mono); }
+  code, .source { overflow-wrap: anywhere; }
+  .source, .meta { font-size: 13px; color: var(--site-color-text-muted); }
+  .page-head { border-bottom: 1px solid var(--site-color-border); padding-bottom: 32px; margin-bottom: 48px; }
+  .page-head p { max-width: 90ch; margin-top: 16px; }
+  section { margin-bottom: var(--site-section-space-sm); }
+  .groups, .components { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .group { padding: 24px; background: var(--site-color-bg-soft); border: 1px solid var(--site-color-border); border-radius: var(--site-radius-md); min-width: 0; }
+  .group .source { margin-bottom: 16px; }
+  .swatch { display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--site-color-border); }
+  .swatch:last-child { border: 0; }
+  .chip { width: 40px; height: 40px; flex: 0 0 auto; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-sm); }
+  dt, dd { font-size: 13px; overflow-wrap: anywhere; }
+  dd { margin: 0; color: var(--site-color-text-muted); }
+  .type-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: baseline; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--site-color-border); }
+  .sample { overflow-wrap: anywhere; }
+  .serif { font-family: var(--board-serif); }
+  .mono { font-family: var(--board-mono); }
+  .space-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 12px 0; }
+  .space-row code { flex: 0 1 520px; }
+  .space-bar { display: block; background: var(--site-color-primary-soft); border-left: 2px solid var(--site-color-primary); height: 16px; max-width: 100%; }
+  .radius-demo { display: flex; flex-wrap: wrap; gap: 20px; margin: 24px 0; }
+  .radius-demo div { padding: 24px; background: var(--site-color-surface-strong); border: 1px solid var(--site-color-border); }
+  .shadow-demo { padding: 32px; border-radius: var(--site-radius-md); background: var(--site-color-surface); box-shadow: var(--site-shadow-soft); }
+  .specimen { border: 1px solid var(--site-color-border); border-radius: var(--site-radius-md); overflow: hidden; min-width: 0; }
+  .specimen-head { padding: 12px 20px; background: var(--site-color-bg-soft); }
+  .frame { padding: 28px; }
+  .frame h3 { font-size: 36px; line-height: 1.1; margin-bottom: 24px; }
+  .label { font: 13px/1.3 var(--board-mono); letter-spacing: .18em; text-transform: uppercase; margin-bottom: 16px; }
+  .patterns { background: var(--patrones-bg); color: var(--patrones-text); }
+  .patterns .label, .patterns h4 { color: var(--patrones-accent); }
+  .patterns h4 { font: 700 16px/1.2 var(--board-mono); letter-spacing: .22em; text-transform: uppercase; margin: 0 0 16px; }
+  .patterns .article { border-top: 1px solid var(--patrones-border); padding: 24px 0; }
+  .patterns .article:last-child { border-color: var(--patrones-accent-line); }
+  .patterns .article:last-child h4 { color: var(--patrones-warm); }
+  .patterns .article:last-child p { color: #dcc7d3; }
+  .patterns pre { margin: 0 0 16px; border: 1px solid var(--patrones-accent-line); border-radius: 16px; padding: 20px 28px 20px 22px; background: rgba(14, 10, 18, .82); font-size: 14px; line-height: 1.46; overflow-x: auto; tab-size: 2; box-shadow: 0 30px 90px rgba(255, 42, 133, .1), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  .patterns pre.result { color: #ffc7dc; background: var(--patrones-accent-soft); padding: 16px 22px; box-shadow: 0 18px 60px rgba(255, 42, 133, .16); }
+  .patterns .note { color: var(--patrones-muted); }
+  .odd { background: var(--odd-bg); color: var(--odd-ink); }
+  .odd .label { color: var(--odd-fuchsia); }
+  .odd h3 { font-family: var(--board-serif); font-weight: 400; }
+  .odd .card { background: var(--odd-panel); border: 1px solid var(--odd-line); border-radius: 16px; padding: 34px 36px; color: var(--odd-ink-soft); }
+  .odd .takeaway { border-left: 3px solid var(--odd-fuchsia); padding-left: 26px; font: italic 24px/1.32 var(--board-serif); margin-top: 24px; }
+  .factory { background-color: var(--factory-slide-bg); background-image: linear-gradient(#87c6d00c 1px, transparent 1px), linear-gradient(90deg, #87c6d00c 1px, transparent 1px); background-size: 48px 48px; color: var(--factory-paper); }
+  .factory .label { color: var(--factory-cyan); }
+  .factory .plain { color: #a9c3c9; padding-left: 20px; border-left: 4px solid #6e919b; }
+  .factory .rail { border-top: 3px solid var(--factory-cyan); margin-top: 28px; padding-top: 24px; }
+  .factory strong { color: var(--factory-amber); }
+  .sdd { background: var(--sdd-bg); color: var(--sdd-ink); }
+  .sdd h3 { background: var(--sdd-paper); border: 1.5px solid var(--sdd-line); border-left: 14px solid var(--sdd-pink); padding: 16px 28px; text-transform: uppercase; }
+  .sdd .card { background: var(--sdd-paper); border: 1.5px solid var(--sdd-line); padding: 28px 32px; }
+  .site-card { background: var(--site-color-bg-soft); }
+  .site-card .card { background: var(--site-color-surface); border: 1px solid var(--site-color-border); border-radius: var(--site-radius-md); padding: 24px; }
+  .site-card .tag { display: inline-block; background: var(--site-color-primary-soft); color: var(--site-color-primary); border-radius: 999px; padding: 4px 12px; margin-top: 16px; }
+  a { color: var(--site-color-accent); text-underline-offset: .2em; }
+  :focus-visible { outline: 3px solid var(--site-color-primary); outline-offset: 4px; }
+  @media (max-width: 800px) {
+    .groups, .components, .type-row { grid-template-columns: minmax(0, 1fr); }
+    .type-row { gap: 8px; }
+    .frame, .group { padding: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Sistema de diseño</h1>
+  <p>Inventario observado · T1 / S5 · 66 tokens de raíz en cinco namespaces. No es una propuesta nueva ni una unificación de los decks.</p>
+  <p>Patrones ya no es cian: usa fucsia, Instrument Sans y JetBrains Mono embebidas. ODD mantiene serif editorial; Software Factory usa Blueprint cian/ámbar; SDD conserva su Neo-grid.</p>
+  <p class="source">Fuentes: src/styles/tokens.css · src/presentations/{patrones-diseno,odd,software-factory,sdd}/deck.css</p>
+  <p>Tablero objetivo de 1440 px con reflow estrecho. Solo fuentes del sistema: las familias originales se documentan, no se cargan. <a href="#typography">Consultar tipografía y escalas</a>.</p>
+</header>
+<main>
+<section aria-labelledby="colors">
+  <h2 id="colors">Color · raíces de pantalla</h2>
+  <p>48 tokens. Nombres repetidos no implican valores ni roles compartidos. Cada swatch incluye el valor; las transparencias se componen sobre la superficie del tablero.</p>
+  <div class="groups">
+    <div class="group" data-namespace="site">
+      <h3>Sitio · 11 colores</h3>
+      <p class="source">src/styles/tokens.css</p>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-bg)" aria-hidden="true"></span><dl><dt>--color-bg</dt><dd>#05070d</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-bg-soft)" aria-hidden="true"></span><dl><dt>--color-bg-soft</dt><dd>#090e19</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-surface)" aria-hidden="true"></span><dl><dt>--color-surface</dt><dd>#0d1322</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-surface-strong)" aria-hidden="true"></span><dl><dt>--color-surface-strong</dt><dd>#121b2d</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-text)" aria-hidden="true"></span><dl><dt>--color-text</dt><dd>#f8fafc</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-text-muted)" aria-hidden="true"></span><dl><dt>--color-text-muted</dt><dd>#9ba8bd</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-border)" aria-hidden="true"></span><dl><dt>--color-border</dt><dd>rgba(148, 163, 184, 0.18)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-primary)" aria-hidden="true"></span><dl><dt>--color-primary</dt><dd>#34d399</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-primary-soft)" aria-hidden="true"></span><dl><dt>--color-primary-soft</dt><dd>rgba(52, 211, 153, 0.14)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-accent)" aria-hidden="true"></span><dl><dt>--color-accent</dt><dd>#a7f3d0</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--site-color-warm)" aria-hidden="true"></span><dl><dt>--color-warm</dt><dd>#f8c77e</dd></dl></div>
+    </div>
+    <div class="group" data-namespace="patrones">
+      <h3>Patrones · 12 colores</h3>
+      <p class="source">src/presentations/patrones-diseno/deck.css</p>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-bg)" aria-hidden="true"></span><dl><dt>--bg</dt><dd>#08060b</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-panel)" aria-hidden="true"></span><dl><dt>--panel</dt><dd>#0e0a12</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-text)" aria-hidden="true"></span><dl><dt>--text</dt><dd>#fdf6fa</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-muted)" aria-hidden="true"></span><dl><dt>--muted</dt><dd>#b9a6b2</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-accent)" aria-hidden="true"></span><dl><dt>--accent</dt><dd>#ff2a85</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-accent-dim)" aria-hidden="true"></span><dl><dt>--accent-dim</dt><dd>#b81e6e</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-accent-soft)" aria-hidden="true"></span><dl><dt>--accent-soft</dt><dd>rgba(255, 42, 133, .14)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-accent-line)" aria-hidden="true"></span><dl><dt>--accent-line</dt><dd>rgba(255, 42, 133, .34)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-warm)" aria-hidden="true"></span><dl><dt>--warm</dt><dd>#ffa8c8</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-green)" aria-hidden="true"></span><dl><dt>--green</dt><dd>#9ae1bd</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-border)" aria-hidden="true"></span><dl><dt>--border</dt><dd>rgba(255, 255, 255, .1)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--patrones-border-strong)" aria-hidden="true"></span><dl><dt>--border-strong</dt><dd>rgba(255, 255, 255, .18)</dd></dl></div>
+    </div>
+    <div class="group" data-namespace="odd">
+      <h3>ODD · 11 colores</h3>
+      <p class="source">src/presentations/odd/deck.css</p>
+      <div class="swatch"><span class="chip" style="background:var(--odd-stage-bg)" aria-hidden="true"></span><dl><dt>--stage-bg</dt><dd>#07040a</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-bg)" aria-hidden="true"></span><dl><dt>--bg</dt><dd>#07040a</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-ink)" aria-hidden="true"></span><dl><dt>--ink</dt><dd>#fbf6fa</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-ink-soft)" aria-hidden="true"></span><dl><dt>--ink-soft</dt><dd>#d6cbdc</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-muted)" aria-hidden="true"></span><dl><dt>--muted</dt><dd>#9a8fa4</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-fuchsia)" aria-hidden="true"></span><dl><dt>--fuchsia</dt><dd>#ff2a85</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-magenta)" aria-hidden="true"></span><dl><dt>--magenta</dt><dd>#b81e6e</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-fuchsia-soft)" aria-hidden="true"></span><dl><dt>--fuchsia-soft</dt><dd>rgba(255, 42, 133, .1)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-line)" aria-hidden="true"></span><dl><dt>--line</dt><dd>rgba(255, 255, 255, .1)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-line-strong)" aria-hidden="true"></span><dl><dt>--line-strong</dt><dd>rgba(255, 255, 255, .18)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--odd-panel)" aria-hidden="true"></span><dl><dt>--panel</dt><dd>rgba(255, 255, 255, .035)</dd></dl></div>
+    </div>
+    <div class="group" data-namespace="factory">
+      <h3>Software Factory · 5 colores</h3>
+      <p class="source">src/presentations/software-factory/deck.css</p>
+      <div class="swatch"><span class="chip" style="background:var(--factory-stage-bg)" aria-hidden="true"></span><dl><dt>--stage-bg</dt><dd>#101719</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--factory-slide-bg)" aria-hidden="true"></span><dl><dt>--slide-bg</dt><dd>#172127</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--factory-paper)" aria-hidden="true"></span><dl><dt>--paper</dt><dd>#e9eeeb · texto, no superficie</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--factory-cyan)" aria-hidden="true"></span><dl><dt>--cyan</dt><dd>#94c9d2</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--factory-amber)" aria-hidden="true"></span><dl><dt>--amber</dt><dd>#ffc36a</dd></dl></div>
+    </div>
+    <div class="group" data-namespace="sdd">
+      <h3>SDD · 9 colores verificados</h3>
+      <p class="source">src/presentations/sdd/deck.css</p>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-stage-bg)" aria-hidden="true"></span><dl><dt>--stage-bg</dt><dd>#070809</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-bg)" aria-hidden="true"></span><dl><dt>--bg</dt><dd>#0e0f12</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-paper)" aria-hidden="true"></span><dl><dt>--paper</dt><dd>#16181d · superficie</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-panel-alt)" aria-hidden="true"></span><dl><dt>--panel-alt</dt><dd>#1f2229</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-ink)" aria-hidden="true"></span><dl><dt>--ink</dt><dd>#f0f2f5</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-line)" aria-hidden="true"></span><dl><dt>--line</dt><dd>#2e323b</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-pink)" aria-hidden="true"></span><dl><dt>--pink</dt><dd>#ff2a85</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-pink-glow)" aria-hidden="true"></span><dl><dt>--pink-glow</dt><dd>rgba(255, 42, 133, 0.18)</dd></dl></div>
+      <div class="swatch"><span class="chip" style="background:var(--sdd-muted)" aria-hidden="true"></span><dl><dt>--muted</dt><dd>#9aa0a6</dd></dl></div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="typography">
+  <h2 id="typography">Tipografía · familias y escalas originales</h2>
+  <p>10 tokens tipográficos documentados en system.md. Todas las muestras usan fallbacks del sistema, no las fuentes de producción. Tamaños compactos: 48 px para titulares, 24 px para prosa y 16 px para código; las etiquetas indican la escala original.</p>
+  <div class="type-row"><div class="meta">sitio · src/styles/tokens.css<br>--font-sans / --font-display / --font-mono</div><div class="sample">Inter / Syne / SFMono-Regular, Consolas, Liberation Mono, Menlo. Raíces con fallbacks sans y mono documentados.</div></div>
+  <div class="type-row"><div class="meta">patrones · --sans / --mono<br>src/presentations/patrones-diseno/deck.css</div><div class="sample">Instrument Sans + JetBrains Mono · WOFF2 embebidas, 400–700. Sin Instrument Serif.</div></div>
+  <div class="type-row"><div class="meta">patrones · h1 116/.94<br>cover h1 172/.86 · h2 70/1.02</div><div class="sample" style="font-size:48px;line-height:1.02;letter-spacing:-.045em">Patrones de diseño</div></div>
+  <div class="type-row"><div class="meta">patrones · h3 16/1.2 · .22em<br>eyebrow 17/1.3 · .24em</div><div class="sample mono" style="font-size:16px;line-height:1.2;letter-spacing:.22em;color:var(--patrones-accent)">INTENCIÓN Y ROLES</div></div>
+  <div class="type-row"><div class="meta">patrones · lead 42/1.3<br>base 30/1.45 · note 24/1.5</div><div class="sample" style="font-size:24px;line-height:1.5">Varios interesados reaccionan a un cambio.</div></div>
+  <div class="type-row"><div class="meta">patrones · pre 22/1.46<br>result 25/1.46 · dt 19 · dd 26</div><div class="sample mono" style="font-size:16px;line-height:1.46">void publish(String text)</div></div>
+  <div class="type-row"><div class="meta">odd · --serif / --sans / --mono<br>src/presentations/odd/deck.css</div><div class="sample">Instrument Serif normal/itálica 400 + Instrument Sans y JetBrains Mono 400–700 · WOFF2 embebidas.</div></div>
+  <div class="type-row"><div class="meta">odd · h1 184/.88 · h2 92/1.02<br>h3 44/1.12 · acrónimo 340/.8</div><div class="sample serif" style="font-size:48px;line-height:1.02">Outcome-Driven Development</div></div>
+  <div class="type-row"><div class="meta">software-factory · familias directas<br>src/presentations/software-factory/deck.css</div><div class="sample">Instrument Sans / JetBrains Mono / Instrument Serif. Sin @font-face ni tokens de fuente en este CSS; carga no verificada aquí.</div></div>
+  <div class="type-row"><div class="meta">factory · h1/h2 88/1.04<br>hero 96/.98 · lead 36/1.3</div><div class="sample" style="font-size:48px;line-height:1.04">Una fábrica de software</div></div>
+  <div class="type-row"><div class="meta">sdd · --font-display / --font-mono<br>src/presentations/sdd/deck.css</div><div class="sample">Space Grotesk 300–700 / JetBrains Mono 300–800 · TTF embebidas, no WOFF2.</div></div>
+  <div class="type-row"><div class="meta">sdd · h1 110/.98 · h2 64/1.05<br>h3 32/1.1 · pre 24/1.5</div><div class="sample" style="font-size:48px;line-height:1.05;text-transform:uppercase">Especificación y contrato</div></div>
+</section>
+<section aria-labelledby="spacing">
+  <h2 id="spacing">Espaciado y layout</h2>
+  <p class="source">src/styles/tokens.css · 4 tokens; barras ilustrativas limitadas al ancho disponible.</p>
+  <div class="space-row"><code>--container: 1180px</code><span class="space-bar" style="width:var(--site-container)" aria-hidden="true"></span></div>
+  <div class="space-row"><code>--container-gutter: clamp(1.5rem, 5vw, 2.25rem)</code><span class="space-bar" style="width:var(--site-container-gutter)" aria-hidden="true"></span></div>
+  <div class="space-row"><code>--section-space: clamp(4rem, 8vw, 6rem)</code><span class="space-bar" style="width:var(--site-section-space)" aria-hidden="true"></span></div>
+  <div class="space-row"><code>--section-space-sm: clamp(3rem, 7vw, 4.5rem)</code><span class="space-bar" style="width:var(--site-section-space-sm)" aria-hidden="true"></span></div>
+  <p>Patrones · escenario 1920 × 1080: padding de flujo 64px 72px; player 76px 96px 60px. Conceptos: 2 columnas, gap 0 72px. Código: 1.92fr / 1fr, gap 56px. Lectura estrecha a 1000px.</p>
+  <p>ODD · escenario 1920 × 1080, padding 132px. Software Factory · encabezado left/right 120px, top 66px; composición top 430px, alto 480px; retícula 48px. SDD · escenario 1920 × 1080, padding 64px 80px, gap 24px.</p>
+  <p class="source">Fuentes de layout: src/presentations/patrones-diseno/deck.css · src/presentations/odd/deck.css · src/presentations/software-factory/deck.css · src/presentations/sdd/deck.css</p>
+</section>
+<section aria-labelledby="radii">
+  <h2 id="radii">Radios y sombra</h2>
+  <p class="source">src/styles/tokens.css · 3 radios + 1 sombra</p>
+  <div class="radius-demo">
+    <div style="border-radius:var(--site-radius-sm)"><code>--radius-sm<br>0.75rem</code></div>
+    <div style="border-radius:var(--site-radius-md)"><code>--radius-md<br>1rem</code></div>
+    <div style="border-radius:var(--site-radius-lg)"><code>--radius-lg<br>1.5rem</code></div>
+  </div>
+  <div class="shadow-demo"><code>--shadow-soft: 0 24px 80px rgba(0, 0, 0, 0.28)</code></div>
+  <p>Literales, no tokens: Patrones pre 16px, controles 999px, índice 20px; ODD card 16px y callout 12px; Software Factory controles 4px e índice 6px. Fuentes: CSS de cada deck.</p>
+</section>
+<section aria-labelledby="components">
+  <h2 id="components">Componentes · muestras compactas</h2>
+  <p>Reproducción de roles y superficies, no capturas a escala. Sin coreografía: el contenido permanece visible. Las reglas completas y los literales están trazados en system.md.</p>
+  <div class="components">
+    <div class="specimen">
+      <p class="specimen-head source">src/presentations/patrones-diseno/deck.css · concepto</p>
+      <div class="frame patterns">
+        <p class="label">GoF / Comportamiento / Observer</p>
+        <h3>Observer</h3>
+        <div class="article"><h4>Problema</h4><p>Varios interesados deben reaccionar a un cambio sin que el emisor conozca sus clases.</p></div>
+        <div class="article"><h4>Cuándo usarlo</h4><p>Para eventos locales con consumidores que pueden entrar y salir.</p></div>
+      </div>
+    </div>
+    <div class="specimen">
+      <p class="specimen-head source">src/presentations/patrones-diseno/deck.css · código y resultado</p>
+      <div class="frame patterns">
+        <h3>Observer en Java</h3>
+        <pre>void publish(String text) {
+  List.copyOf(readers)
+    .forEach(r -&gt; r.accept(text));
+}</pre>
+        <pre class="result">nuevo artículo</pre>
+        <p class="note">Java 21 · ejemplo mínimo pedagógico. Salida rosa clara con borde y fondo de acento, no verde transparente.</p>
+      </div>
+    </div>
+    <div class="specimen">
+      <p class="specimen-head source">src/presentations/odd/deck.css · rótulo, tarjeta y takeaway</p>
+      <div class="frame odd">
+        <p class="label">Recorrido / 01</p>
+        <h3>El resultado guía la decisión</h3>
+        <div class="card">Fucsia #ff2a85; líneas al 10 % de blanco y paneles al 3,5 %. Titulares serif, prosa sans, anotaciones mono.</div>
+        <p class="takeaway">Verificar el resultado antes de continuar.</p>
+      </div>
+    </div>
+    <div class="specimen">
+      <p class="specimen-head source">src/presentations/software-factory/deck.css · Blueprint</p>
+      <div class="frame factory">
+        <p class="label">Proceso / Integración</p>
+        <h3>Una línea, varios controles</h3>
+        <p class="plain">Cada cambio pasa por comprobaciones antes de llegar al producto.</p>
+        <div class="rail"><strong>Puerta de calidad</strong><p>La ruta cian conecta estaciones; ámbar señala la excepción y el control.</p></div>
+      </div>
+    </div>
+    <div class="specimen">
+      <p class="specimen-head source">src/presentations/sdd/deck.css · Neo-grid verificado</p>
+      <div class="frame sdd"><h3>Contrato explícito</h3><div class="card">Bordes rectos, superficies paper y filete rosa. Space Grotesk documentada; muestra con sans del sistema.</div></div>
+    </div>
+    <div class="specimen">
+      <p class="specimen-head source">src/styles/tokens.css · muestra de composición, no componente verificado</p>
+      <div class="frame site-card"><div class="card"><h3>Spring Security</h3><p>Autorización, filtros, JWT.</p><span class="tag">Seguridad</span></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <p>Conteo: sitio 22 · Patrones 14 · ODD 14 · Software Factory 5 · SDD 11 = 66. Grupos: color 48 · fuentes 10 · layout 4 · radios 3 · sombra 1.</p>
+  <p class="source">Solo primer :root de pantalla. Overrides de print y parámetros --count / --i excluidos. Colisiones resueltas mediante namespace, no por renombrado de fuentes. Tablero estático, sin red ni payloads embebidos.</p>
+</footer>
+</body>
+</html>

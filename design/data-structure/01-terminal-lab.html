@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estructuras de datos — Daniel Españadero</title>
+<style>
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* === PALETTE AND TYPE: site namespace; documented system fallbacks only === */
+:root {
+    --stage-bg: #05070d; --slide-bg: #05070d;
+    --text: #f8fafc; --muted: #9ba8bd; --green: #34d399;
+    --soft: rgba(52, 211, 153, 0.14); --line: rgba(148, 163, 184, 0.18);
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+.slide { color: var(--text); font-family: var(--sans); }
+p, h1 { margin: 0; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+
+/* === COMPOSITION: quiet terminal masthead, oversized type, linked lower band === */
+.masthead { position: absolute; top: 76px; left: 96px; right: 96px; display: flex; justify-content: space-between; font: 24px var(--mono); color: var(--muted); }
+.masthead span:first-child { color: var(--green); }
+h1 { position: absolute; top: 202px; left: 96px; font: 700 150px/1.06 var(--mono); letter-spacing: -9px; }
+h1 span { display: block; color: var(--green); }
+.subtitle { position: absolute; top: 574px; left: 104px; width: 740px; font-size: 36px; line-height: 1.4; }
+.diagram { position: absolute; left: 954px; top: 552px; width: 870px; height: 330px; overflow: visible; }
+.diagram text { fill: var(--text); font: 40px var(--mono); text-anchor: middle; }
+.diagram .label { fill: var(--muted); font-size: 24px; text-anchor: start; }
+.node { fill: var(--soft); stroke: var(--green); stroke-width: 3; }
+.connector { fill: none; stroke: var(--green); stroke-width: 3; }
+.chapters { position: absolute; left: 96px; right: 96px; bottom: 76px; padding-top: 28px; border-top: 1px solid var(--line); font: 24px/1.5 var(--mono); color: var(--muted); word-spacing: 8px; }
+.chapters b { color: var(--green); font-weight: 400; }
+.signature { position: absolute; top: 780px; left: 104px; font: 26px var(--mono); }
+.signature::before { content: '— '; color: var(--green); }
+
+/* === MOTION: trace the links once; all data is present without motion === */
+.connector { stroke-dasharray: 400; animation: connect 1.2s ease-out both; }
+.second { animation-delay: .35s; }
+@keyframes connect { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .connector { animation: none; stroke-dasharray: none; } }
+</style>
+</head>
+<body>
+<main class="deck-viewport" aria-label="Presentación: Estructuras de datos">
+<div class="deck-stage">
+<section class="slide active" aria-labelledby="title" aria-describedby="subtitle">
+    <header class="masthead"><span>datos → relaciones → posibilidades</span><span>01</span></header>
+    <h1 id="title">Estructuras<span>de datos</span></h1>
+    <p class="subtitle" id="subtitle">Organizar la información cambia lo que puedes hacer con ella.</p>
+    <p class="signature">Daniel Españadero</p>
+    <svg class="diagram" viewBox="0 0 870 330" role="img" aria-labelledby="links-title links-desc">
+        <title id="links-title">Una lista enlazada</title>
+        <desc id="links-desc">Los valores 8, 3 y 5 están en nodos separados, conectados en ese orden. La última referencia es nula.</desc>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10" fill="none" stroke="var(--green)" stroke-width="1.5"/></marker></defs>
+        <text class="label" x="0" y="32">nodo.siguiente</text>
+        <rect class="node" x="0" y="105" width="180" height="144" rx="12"/>
+        <rect class="node" x="290" y="105" width="180" height="144" rx="12"/>
+        <rect class="node" x="580" y="105" width="180" height="144" rx="12"/>
+        <path class="connector" d="M180 177 H278" marker-end="url(#arrow)"/>
+        <path class="connector second" d="M470 177 H568" marker-end="url(#arrow)"/>
+        <text x="90" y="191">8</text><text x="380" y="191">3</text><text x="670" y="191">5</text>
+        <path class="connector second" d="M760 177 H818 M818 157 V197"/>
+        <text class="label" x="770" y="292">null</text>
+    </svg>
+    <footer class="chapters"><b>[</b> Arrays · Listas · Pilas · Colas · Hash · Árboles · Heaps · Grafos <b>]</b></footer>
+</section>
+</div>
+</main>
+<script>
+/* === STAGE FIT: one uniform scale; never rearrange slide content === */
+const stage = document.querySelector('.deck-stage');
+function fitStage() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `translate(${(window.innerWidth - 1920 * scale) / 2}px, ${(window.innerHeight - 1080 * scale) / 2}px) scale(${scale})`;
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+</script>
+</body>
+</html>
