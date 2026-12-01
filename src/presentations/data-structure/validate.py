@@ -114,6 +114,16 @@ def structure():
             assert not re.search(r'class="(?:branch-scene|descent-rail|inorder-scene|build-states)"', section), 'legacy miniature scene'
         if 'id="heap-build"' in section:
             assert 'class="everyday-scene build-tree"' in section, 'build-heap must move tree values, not state cards'
+    for chapter in ('Fundamentos', *STRUCTURE_BY_CHAPTER, 'Cierre'):
+        members = [s for s in sections if f'data-chapter="{chapter}"' in s]
+        lines = re.findall(r'<p class="running-case">([^<]+)</p>', ''.join(members))
+        assert len(lines) == 1, f'{chapter}: exactly one running-case line'
+        assert 'class="running-case"' in members[0], f'{chapter}: missing opening requirement'
+        assert 'class="case-answer"' in members[-1], f'{chapter}: missing closing answer'
+        assert 10 <= len(lines[0].split()) <= 14, f'{chapter}: short beginner line'
+        for member in members:
+            if re.search(r'class="(?:running-case|case-answer)"', member):
+                assert 'mostrador' in re.search(r'data-notes="([^"]+)"', member).group(1).lower(), 'notes missing shop callback'
     folios = re.findall(r'class="folio">(\d+)', source)
     assert [int(folio) for folio in folios] == list(range(1, len(parser.slides) + 1)), 'folio drift'
     catalog = Path('src/pages/presentaciones/index.astro').read_text()

@@ -683,6 +683,15 @@ body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.d
   .deck-ready .chapter-opener [data-prediction-answer],
   .deck-ready .chapter-opener .motion-script { visibility: visible !important; }
 }
+/* S11: reuse the existing footer, not a second scene or an evidence row.
+   The short original caption, shop thread and folio share one baseline.
+   Requirement stays visible while the prediction answer remains gated. */
+.slide-footer:has(.running-case, .case-answer) { align-items: baseline; gap: 24px; }
+.slide-footer .running-case, .slide-footer .case-answer {
+  font: 27px/1.3 var(--sans); color: var(--cyan); white-space: nowrap;
+  margin-left: auto;
+}
+.slide-footer:has(.running-case, .case-answer) > span { flex-shrink: 0; }
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

@@ -115,6 +115,23 @@ test('all ten chapter openers ask for a prediction before the first scene reveal
   }
 });
 
+test('shop thread states one requirement per chapter and answers it on its closing beat', () => {
+  const sections = motionSections();
+  for (const chapter of motionChapters) {
+    const members = sections.filter(section => section.includes(`data-chapter="${chapter}"`));
+    const requirements = members.flatMap(section => [...section.matchAll(/<p class="running-case">([^<]+)<\/p>/g)]);
+    assert.equal(requirements.length, 1, `${chapter}: exactly one running-case requirement`);
+    assert.match(members[0], /class="running-case"/, `${chapter}: opens with requirement`);
+    assert.match(members.at(-1), /class="case-answer"/, `${chapter}: closes with shop answer`);
+    for (const section of members.filter(section => /class="(?:running-case|case-answer)"/.test(section))) {
+      assert.match(section.match(/data-notes="([^"]+)"/)[1], /mostrador/i);
+      assert.match(section, /<footer class="slide-footer">[\s\S]*class="(?:running-case|case-answer)"/);
+    }
+    assert.ok(requirements[0][1].split(/\s+/).length >= 10);
+    assert.ok(requirements[0][1].split(/\s+/).length <= 14);
+  }
+});
+
 test('each reworked teaching slide has a looping diagram', () => {
   for (const section of motionSections().filter(section => motionChapters.some(chapter => section.includes(`data-chapter="${chapter}"`)))) {
     assert.match(section, /data-motion="[^"]+"/, section.match(/id="([^"]+)"/)[1]);

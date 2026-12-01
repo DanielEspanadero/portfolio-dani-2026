@@ -80,6 +80,51 @@ function checkProgressRail() {
   if (document.getElementById('chapter-label').textContent !== slide.dataset.chapter) failures.push('real toolbar chapter lost');
   return failures;
 }
+// S11: inspect actual text paint and glyph bounds, including the unopened gate.
+function checkShopThread() {
+  const slide = document.querySelector('.slide.active');
+  const thread = slide.querySelector('.running-case, .case-answer');
+  if (!thread) return [];
+  const failures = [];
+  const stage = slide.getBoundingClientRect();
+  const scale = stage.width / 1920;
+  const footer = slide.querySelector('.slide-footer').getBoundingClientRect();
+  const style = getComputedStyle(thread);
+  const range = document.createRange(); range.selectNodeContents(thread);
+  const glyphs = [...range.getClientRects()];
+  const rect = range.getBoundingClientRect();
+  for (let node = thread; node; node = node.parentElement) {
+    const paint = getComputedStyle(node);
+    if (paint.visibility !== 'visible' || paint.display === 'none' || Number(paint.opacity) < 1) failures.push('shop thread not painted');
+  }
+  if (parseFloat(style.fontSize) < 27 || glyphs.length !== 1 || rect.height / scale < 25) failures.push('shop thread below caption legibility / wraps');
+  if (rect.left < footer.left || rect.right > footer.right || rect.top < footer.top - scale || rect.bottom > footer.bottom + scale || (rect.top - stage.top) / scale < 975 || (rect.bottom - stage.top) / scale > 1028) failures.push('shop thread outside footer lane');
+  const luminance = rgb => {
+    const channels = rgb.map(n => { n /= 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; });
+    return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+  };
+  const color = luminance(style.color.match(/\d+/g).slice(0, 3).map(Number));
+  const bg = luminance(getComputedStyle(slide).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+  if ((Math.max(color, bg) + .05) / (Math.min(color, bg) + .05) < 4.5) failures.push('shop thread low contrast');
+  for (const selector of ['.folio', '.slide-footer > span:not(.folio)', '.motion-script', '.explanation', '.diagram-caption', '.structure-badge', '.structure-progress']) {
+    for (const other of slide.querySelectorAll(selector)) {
+      const box = other.getBoundingClientRect();
+      if (Math.min(rect.right, box.right) > Math.max(rect.left, box.left) + scale && Math.min(rect.bottom, box.bottom) > Math.max(rect.top, box.top) + scale) failures.push('shop thread collides with ' + selector);
+    }
+  }
+  // Opacity-zero immersive controls still receive pointer hits, but cannot
+  // occlude paint. Inspect the first actually painted layer in the stack.
+  const hit = document.elementsFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2).find(element => {
+    for (let node = element; node; node = node.parentElement) {
+      const paint = getComputedStyle(node);
+      if (paint.visibility !== 'visible' || paint.display === 'none' || Number(paint.opacity) === 0) return false;
+    }
+    return true;
+  });
+  if (!hit || !thread.contains(hit)) failures.push('shop thread occluded');
+  return failures;
+}
+const shopProbe = `failures.push(...(${checkShopThread.toString()})());`;
 const progressProbe = `failures.push(...(${checkProgressRail.toString()})());`;
 // Composition/cursor changes affect every teaching beat: retain each for visual inspection.
 const screenshotIds = [...assets.slides.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(match => match[1]);
@@ -122,6 +167,7 @@ try {
     if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
   }
   ${progressProbe}
+  ${shopProbe}
   const bounds = activeSlide.getBoundingClientRect();
   const stageScale = bounds.width / 1920;
   if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
@@ -205,6 +251,7 @@ if (opener) {
     for (const animation of opener.getAnimations({subtree: true})) {
       if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
     }
+    ${shopProbe}
     if (!prompt || getComputedStyle(prompt).visibility !== 'visible') failures.push('prediction prompt missing');
     const painted = element => {
       for (let node = element; node && node !== opener; node = node.parentElement) {
@@ -273,6 +320,7 @@ const activeSlide = document.querySelector('.slide.active');
 for (const animation of activeSlide.getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
 }
+${shopProbe}
 const bounds = activeSlide.getBoundingClientRect();
 const deckBounds = document.getElementById('deck').getBoundingClientRect();
 if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
