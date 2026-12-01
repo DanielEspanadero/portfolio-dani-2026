@@ -13,10 +13,74 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const assets = {
   slides: read('../../content/data-structure/slides.html'),
   css: read('./deck.css'),
-  controller: inlineModules(read('../shared/player.js'), read('./notes.mjs'), read('./motion.mjs')),
+  controller: inlineModules(read('../shared/player.js'), read('./notes.mjs'), read('./motion.mjs'), read('./progress.mjs')),
   offline: true,
 };
 console.log(`Browser scratch (removed in teardown): ${scratch}`);
+// Shared synchronous orientation contract: also runs before any reveal in immersive mode.
+function checkProgressRail() {
+  const slide = document.querySelector('.slide.active');
+  const rails = document.querySelectorAll('.structure-progress');
+  if (rails.length !== 1) return ['expected one progress rail'];
+  const rail = rails[0];
+  const failures = [];
+  const names = ['Array', 'Lista enlazada', 'Pila', 'Cola', 'Tabla hash', 'Árbol BST', 'Heap mínimo', 'Grafo'];
+  const shortNames = ['Array', 'Lista', 'Pila', 'Cola', 'Hash', 'BST', 'Heap', 'Grafo'];
+  const chapters = ['01 / Array', '02 / Lista enlazada', '03 / Pila', '04 / Cola', '05 / Tabla hash', '06 / Árbol', '07 / Heap', '08 / Grafo'];
+  const index = chapters.indexOf(slide.dataset.chapter);
+  const segments = [...rail.querySelectorAll('[data-structure]')];
+  const stage = slide.getBoundingClientRect();
+  const scale = stage.width / 1920;
+  const rect = rail.getBoundingClientRect();
+  const painted = element => {
+    for (let node = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return false;
+    }
+    return true;
+  };
+  if (rail.getAttribute('aria-hidden') !== 'true' || !painted(rail)) failures.push('rail hidden or exposed to AT');
+  if (segments.length !== 8 || segments.some((segment, i) => segment.dataset.structure !== names[i] || segment.textContent !== (i === index ? names[i] : shortNames[i]))) failures.push('rail taxonomy/current full name');
+  const currents = segments.filter(segment => segment.dataset.state === 'current');
+  if (currents.length !== (index < 0 ? 0 : 1) || (index >= 0 && currents[0] !== segments[index])) failures.push('rail current chapter drift');
+  const covered = index >= 0 ? index : slide.dataset.chapter === 'Cierre' ? 8 : slide.dataset.chapter === '04b / Cola de prioridad' ? 4 : 0;
+  segments.forEach((segment, i) => {
+    const expected = i === index ? 'current' : i < covered ? 'done' : 'pending';
+    const box = segment.getBoundingClientRect();
+    const style = getComputedStyle(segment);
+    if (segment.dataset.state !== expected) failures.push('rail done/pending drift');
+    // CSS font sizes are local (untransformed stage units), not viewport pixels.
+    if (parseFloat(style.fontSize) < 22) failures.push('rail label font below 22 stage px');
+    if (!painted(segment) || box.width <= 0 || box.height / scale < 20 || segment.scrollWidth > segment.clientWidth + 1 || style.borderBottomStyle === 'none') failures.push('rail segment not painted/legible');
+    if (box.left < rect.left - 1 || box.right > rect.right + 1) failures.push('rail label outside rail');
+    if (i && box.left < segments[i - 1].getBoundingClientRect().right) failures.push('rail labels collide');
+  });
+  if (rail.querySelector('.progress-remaining') || rail.textContent.includes('por ver')) failures.push('rail noisy remaining count');
+  // Probe all three real computed states even on overview/closing slides, where
+  // not every state occurs. Restore the segment before measuring collisions.
+  const sample = segments[0];
+  const savedState = sample.dataset.state;
+  const signatures = ['done', 'current', 'pending'].map(state => {
+    sample.dataset.state = state;
+    const style = getComputedStyle(sample);
+    return [style.color, style.fontWeight, style.textDecorationLine, style.borderBottomStyle, style.borderBottomWidth, style.backgroundColor].join('|');
+  });
+  sample.dataset.state = savedState;
+  if (new Set(signatures).size !== 3) failures.push('rail states visually identical');
+  const distribution = segments.map(segment => segment.dataset.state).join('|');
+  const midDeckDistribution = ['done', 'done', 'done', 'done', 'current', 'pending', 'pending', 'pending'].join('|');
+  if (slide.id === 'closing' && (distribution === midDeckDistribution || segments.some(segment => segment.dataset.state !== 'done'))) failures.push('closing rail indistinguishable from mid-deck');
+  if ((rect.top - stage.top) / scale < 8 - .5 || (rect.bottom - stage.top) / scale > 44 + .5 || (rect.left - stage.left) / scale < 64 - .5) failures.push('rail outside top strip');
+  const badge = slide.querySelector('.structure-badge')?.getBoundingClientRect();
+  if (slide.id === 'decision-networks' && (!badge || (badge.left - rect.right) / scale < 100)) failures.push('rail badge clearance below 100 stage px');
+  for (const selector of ['.structure-badge', '.eyebrow', '.slide-heading', '.motion-scene', '.slide-footer', '.folio', 'h1']) {
+    const other = slide.querySelector(selector)?.getBoundingClientRect();
+    if (other && Math.min(rect.right, other.right) > Math.max(rect.left, other.left) + .5 && Math.min(rect.bottom, other.bottom) > Math.max(rect.top, other.top) + .5) failures.push('rail overlaps ' + selector);
+  }
+  if (document.getElementById('chapter-label').textContent !== slide.dataset.chapter) failures.push('real toolbar chapter lost');
+  return failures;
+}
+const progressProbe = `failures.push(...(${checkProgressRail.toString()})());`;
 // Composition/cursor changes affect every teaching beat: retain each for visual inspection.
 const screenshotIds = [...assets.slides.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(match => match[1]);
 const screenshots = mkdtempSync(join(tmpdir(), 'data-structure-visual-proof-'));
@@ -57,6 +121,7 @@ try {
   for (const animation of activeSlide.getAnimations({subtree: true})) {
     if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
   }
+  ${progressProbe}
   const bounds = activeSlide.getBoundingClientRect();
   const stageScale = bounds.width / 1920;
   if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
@@ -124,6 +189,11 @@ if (${immersive}) {
 started.textContent = 'waiting for fonts';
 await document.fonts.ready;
 started.textContent = 'checking geometry';
+// Paint assertions inspect the settled frame, not the player's entry fade.
+for (const animation of document.querySelector('.slide.active').getAnimations({subtree: true})) {
+  if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
+}
+${progressProbe}
 const opener = document.querySelector('.slide.active.chapter-opener');
 if (opener) {
   const scene = opener.querySelector('[data-motion]');
@@ -380,6 +450,8 @@ document.dispatchEvent(new Event('visibilitychange'));
 for (const animation of activeSlide.getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
 }
+// Re-entry through public navigation must update the same singleton rail.
+${progressProbe}
 } catch (error) {
   failures.push('probe exception: ' + error.name + ': ' + error.message);
 }

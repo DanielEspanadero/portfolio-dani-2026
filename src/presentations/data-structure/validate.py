@@ -148,7 +148,7 @@ def structure():
     for value in ('#08060b', '#ff2a85', '#94c9d2', '.step-pending', 'prefers-reduced-motion'):
         assert value in css, value
     assert not re.search(r'https?://', source), 'external URL in slides'
-    for path in ('document.ts', 'render.mjs', 'notes.mjs', 'motion.mjs'):
+    for path in ('document.ts', 'render.mjs', 'notes.mjs', 'motion.mjs', 'progress.mjs'):
         assert (ROOT / path).is_file(), path
     route = Path('src/pages/presentaciones/data-structure')
     assert 'export const prerender = true' in (route / 'index.astro').read_text()

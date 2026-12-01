@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import { renderPresentation } from './render.mjs';
 import { inlineModules } from '../software-factory/inline-modules.mjs';
 import { initPresenterNotes } from './notes.mjs';
+import { initStructureProgress } from './progress.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('online and offline preserve identical inline assets and shared shell SEO', () => {
   const slides = read('../../content/data-structure/slides.html');
   const css = read('./deck.css');
-  const controller = inlineModules(read('../shared/player.js'), read('./notes.mjs'), read('./motion.mjs'));
+  const controller = inlineModules(read('../shared/player.js'), read('./notes.mjs'), read('./motion.mjs'), read('./progress.mjs'));
   const online = renderPresentation({ slides, css, controller });
   const offline = renderPresentation({ slides, css, controller, offline: true });
   for (const html of [online, offline]) {
@@ -23,6 +24,10 @@ test('online and offline preserve identical inline assets and shared shell SEO',
     assert.doesNotMatch(controller, /^import\b|^export\s/gm);
     assert.match(html, /N notas/);
   }
+  assert.ok(controller.includes("rail.id = 'structure-progress'"), 'offline includes runtime progress module');
+  const wiring = read('./document.ts');
+  assert.match(wiring, /import progress from '\.\/progress\.mjs\?raw'/);
+  assert.match(wiring, /inlineModules\(controller, notes, motion, progress\)/);
   assert.match(online, /download="estructuras-de-datos.html"/);
   assert.doesNotMatch(offline, /class="download-link"/);
   assert.match(offline, /Versión sin conexión/);
@@ -255,6 +260,47 @@ test('notes open via N, reflect active slide, toggle and restore focus on Escape
     assert.equal(panel.open, false);
     initPresenterNotes(doc);
     assert.equal(host.children.length, 1);
+  } finally { globalThis.MutationObserver = original; }
+});
+
+test('progress keeps eight ordered labels, expands only the current name and distinguishes overview/bridge/closing', () => {
+  const original = globalThis.MutationObserver;
+  let changed;
+  globalThis.MutationObserver = class { constructor(callback) { changed = callback; } observe() {} };
+  try {
+    const { doc, active } = fixture();
+    doc.body.append(active);
+    active.append = child => { active.children.push(child); child.parentElement = active; };
+    active.matches = selector => selector === '[data-slide]';
+    const short = ['Array', 'Lista', 'Pila', 'Cola', 'Hash', 'BST', 'Heap', 'Grafo'];
+    const navigate = chapter => {
+      active.dataset.chapter = chapter;
+      if (changed) changed([{ target: active }]);
+    };
+    navigate('Estructuras de datos');
+    initStructureProgress(doc);
+    const rail = doc.getElementById('structure-progress');
+    const labels = () => rail.children.map(segment => segment.textContent);
+    const states = () => rail.children.map(segment => segment.dataset.state);
+    assert.deepEqual(labels(), short);
+    assert.deepEqual(states(), Array(8).fill('pending'));
+    navigate('02 / Lista enlazada');
+    assert.deepEqual(labels(), ['Array', 'Lista enlazada', ...short.slice(2)]);
+    assert.deepEqual(states(), ['done', 'current', ...Array(6).fill('pending')]);
+    navigate('07 / Heap');
+    assert.equal(labels()[6], 'Heap mínimo');
+    assert.deepEqual(states(), [...Array(6).fill('done'), 'current', 'pending']);
+    navigate('04b / Cola de prioridad');
+    assert.deepEqual(labels(), short);
+    assert.deepEqual(states(), [...Array(4).fill('done'), ...Array(4).fill('pending')]);
+    navigate('Fundamentos');
+    assert.deepEqual(states(), Array(8).fill('pending'));
+    navigate('Cierre');
+    assert.deepEqual(labels(), short);
+    assert.deepEqual(states(), Array(8).fill('done'));
+    assert.equal(rail.children.length, 8, 'no counter');
+    initStructureProgress(doc);
+    assert.equal(active.children.filter(child => child.id === rail.id).length, 1, 'singleton preserved');
   } finally { globalThis.MutationObserver = original; }
 });
 

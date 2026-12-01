@@ -188,6 +188,29 @@ a { color: var(--cyan); }
     color: var(--cyan); pointer-events: none;
 }
 .structure-badge > span { color: var(--pink); letter-spacing: .06em; }
+/* S10(b): zero-flow-cost taxonomy, y=8..44. Short forms reserve the
+   full name for the anchor and >100px clearance from the longest badge.
+   Cyan solid = covered; bold pink box/double rule = current;
+   regular muted dashed = pending. Geometry and paint are browser-checked. */
+.structure-progress {
+  position: absolute; left: 64px; top: 8px; height: 36px; z-index: 6;
+  display: flex; align-items: center; gap: 20px; white-space: nowrap;
+  font: 26px/28px var(--mono); pointer-events: none;
+}
+.structure-progress [data-structure] {
+  padding: 0 6px 2px; color: var(--muted); font-weight: 400;
+  border: 0 solid transparent; border-bottom: 2px dashed var(--muted);
+}
+.structure-progress [data-state="done"] {
+  color: var(--cyan); font-weight: 600;
+  border-bottom: 3px solid var(--cyan);
+}
+.structure-progress [data-state="current"] {
+  color: var(--pink); font-size: 28px; font-weight: 800;
+  background: var(--soft); border: 2px solid var(--pink);
+  border-bottom: 4px double var(--pink); border-radius: 4px;
+}
+@media print { .structure-progress { display: none; } }
 h2 { font-size: 88px; line-height: 1.04; letter-spacing: -3px; font-weight: 650; }
 .lead { font-size: 36px; line-height: 1.4; margin-top: 24px; color: var(--muted); max-width: 1530px; }
 .composition { position: absolute; top: 390px; left: 120px; right: 120px; height: 510px; }
