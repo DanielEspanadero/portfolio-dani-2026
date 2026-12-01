@@ -28,7 +28,9 @@ test('online and offline preserve identical inline assets and shared shell SEO',
   const wiring = read('./document.ts');
   assert.match(wiring, /import progress from '\.\/progress\.mjs\?raw'/);
   assert.match(wiring, /inlineModules\(controller, notes, motion, progress\)/);
-  assert.match(online, /download="estructuras-de-datos.html"/);
+  // The download button was removed by request: neither document may offer it.
+  assert.doesNotMatch(online, /class="download-link"/);
+  assert.doesNotMatch(online, /Descargar HTML/);
   assert.doesNotMatch(offline, /class="download-link"/);
   assert.match(offline, /Versión sin conexión/);
 });

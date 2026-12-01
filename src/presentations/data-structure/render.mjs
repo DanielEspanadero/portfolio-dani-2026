@@ -17,7 +17,5 @@ export function renderPresentation({ slides, css, controller, offline = false })
     chapterDefault: 'Estructuras de datos',
     keyboardHelp: '← → navegar · Espacio revelar · I índice · F pantalla completa · N notas · R repetir · P pausar · 1–4 elegir en el cierre',
     noscriptDetail: 'puedes leer todas las diapositivas; las explicaciones y los diagramas se muestran completos.',
-    downloadHref: '/presentaciones/data-structure/descargar.html',
-    downloadName: 'estructuras-de-datos.html',
   });
 }
