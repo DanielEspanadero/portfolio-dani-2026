@@ -643,6 +643,23 @@ body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.d
 .composition > .chapter-map, .composition .summary-motion { height: 700px; }
 /* The legend is not a sixth node; highlighting already identifies each root. */
 #heap-tournament .motion-cursor { display: none; }
+/* S10: hide the answer, never the place. The first player-owned reveal is
+   the script, not the figure: neutral objects remain drawn at teaching size.
+   Without JS and in print the reading fallback shows the completed scene. */
+.slide:not(.cover) .prediction-prompt { color: var(--cyan); font-size: 34px; }
+/* The original takeaway can answer the question too; keep only its folio. */
+.deck-ready .chapter-opener:has(.motion-script.step-pending) .slide-footer > span:not(.folio),
+.deck-ready .chapter-opener:has(.motion-script.step-pending) .explanation,
+.deck-ready .chapter-opener .motion-scene:has(.motion-script.step-pending) [data-prediction-answer],
+.deck-ready .chapter-opener .motion-scene:has(.motion-script.step-pending) .motion-cursor { visibility: hidden; }
+@media print {
+  .deck-ready .chapter-opener .slide-footer > span:not(.folio),
+  .deck-ready .chapter-opener .explanation { visibility: visible !important; }
+}
+@media print {
+  .deck-ready .chapter-opener [data-prediction-answer],
+  .deck-ready .chapter-opener .motion-script { visibility: visible !important; }
+}
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

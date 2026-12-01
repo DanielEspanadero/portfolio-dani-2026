@@ -102,6 +102,11 @@ def structure():
         if expected:
             assert name.startswith(expected), f'badge must name {expected}, got {name}'
         if 'chapter-opener' in section:
+            assert re.search(r'<p class="lead prediction-prompt" data-prediction-prompt>¿[^<]+\?</p>', section), 'opener missing prediction prompt'
+            assert 'data-notes="Predicción: leo la pregunta y espero respuestas.' in section, 'notes must cue the prediction pause'
+            first_reveal = re.search(r'<[^>]+\bdata-step\b[^>]*>', section)
+            assert first_reveal and re.match(r'<figcaption class="motion-script" data-step>', first_reveal.group()), 'first reveal must gate the answer script, never the place'
+            assert not re.search(r'<figure[^>]+data-step', section), 'everyday place must stay present before reveal'
             assert 'class="motion-scene' in section, 'analogy missing scene'
             assert 'data-motion-final=' in section and 'data-motion-step=' in section, 'analogy missing final state or steps'
             assert re.search(r'<svg class="everyday-scene(?: [^"]+)?"', section), 'analogy must draw an everyday place'

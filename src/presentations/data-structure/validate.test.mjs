@@ -96,6 +96,20 @@ test('every slide states the concrete structure it teaches', () => {
   }
 });
 
+test('all ten chapter openers ask for a prediction before the first scene reveal', () => {
+  const openers = motionSections().filter(section => /class="slide chapter-opener"/.test(section));
+  assert.equal(openers.length, 10);
+  for (const section of openers) {
+    const id = section.match(/id="([^"]+)"/)[1];
+    assert.match(section, /<p class="lead prediction-prompt" data-prediction-prompt>¿[^<]+\?<\/p>/, id);
+    assert.match(section, /data-notes="Predicción: leo la pregunta y espero respuestas\./, id);
+    const firstReveal = section.match(/<[^>]+\bdata-step\b[^>]*>/)?.[0];
+    assert.match(firstReveal || '', /^<figcaption class="motion-script" data-step>/, id);
+    assert.doesNotMatch(section, /<figure[^>]+data-step/, `${id}: place must not be gated`);
+    assert.match(section, /<svg class="everyday-scene(?: [^"]+)?"[^>]+viewBox="0 0 1600 440"/, `${id}: full-sized everyday place`);
+  }
+});
+
 test('each reworked teaching slide has a looping diagram', () => {
   for (const section of motionSections().filter(section => motionChapters.some(chapter => section.includes(`data-chapter="${chapter}"`)))) {
     assert.match(section, /data-motion="[^"]+"/, section.match(/id="([^"]+)"/)[1]);

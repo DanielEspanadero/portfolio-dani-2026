@@ -31,12 +31,16 @@ let passedCases = 0;
 let selectedCases = 0;
 try {
 for (const id of requiredMotionCases) assert.ok(slideIds.includes(id), `missing motion case ${id}`);
-for (const [name, slide, reduced, immersive, size] of slideIds.flatMap((id, index) =>
-  [false, true].flatMap(immersive => [false, true].map(reduced => [
+const openerIds = [...assets.slides.matchAll(/<section class="slide chapter-opener"[^>]+id="([^"]+)"/g)].map(match => match[1]);
+for (const [name, slide, reduced, immersive, size, predictionView] of slideIds.flatMap((id, index) => [
+  ...[false, true].flatMap(immersive => [false, true].map(reduced => [
     id + (immersive ? '-immersive' : '') + (reduced ? '-reduced' : ''),
-    index + 1, reduced, immersive, '1280,720',
+    index + 1, reduced, immersive, '1280,720', false,
   ])),
-)) {
+  ...(openerIds.includes(id) ? [false, true].map(reduced => [
+    id + '-prediction' + (reduced ? '-reduced' : ''), index + 1, reduced, false, '1280,720', true,
+  ]) : []),
+])) {
   if (process.env.ONLY_CASE && name !== process.env.ONLY_CASE) continue;
   selectedCases++;
   // Keep this branch entirely synchronous: immersive motion can starve Chrome's
@@ -120,10 +124,80 @@ if (${immersive}) {
 started.textContent = 'waiting for fonts';
 await document.fonts.ready;
 started.textContent = 'checking geometry';
+const opener = document.querySelector('.slide.active.chapter-opener');
+if (opener) {
+  const scene = opener.querySelector('[data-motion]');
+  const prompt = opener.querySelector('[data-prediction-prompt]');
+  const snapshot = () => [...scene.querySelectorAll('[data-motion-id]')].map(node => node.className.baseVal ?? node.className).join('|');
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const assertClosed = () => {
+    // Entry fades are finite; inspect their settled paint on every re-entry.
+    for (const animation of opener.getAnimations({subtree: true})) {
+      if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
+    }
+    if (!prompt || getComputedStyle(prompt).visibility !== 'visible') failures.push('prediction prompt missing');
+    const painted = element => {
+      for (let node = element; node && node !== opener; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return false;
+      }
+      return true;
+    };
+    const drawing = scene.querySelector('svg.everyday-scene');
+    const band = scene.getBoundingClientRect();
+    const stage = opener.getBoundingClientRect();
+    if (!painted(scene) || !drawing || !painted(drawing)) failures.push('prediction place not painted');
+    if (band.width * band.height < stage.width * stage.height * .40 || !drawing || drawing.getBoundingClientRect().height < band.height * .70) failures.push('prediction place below teaching size');
+    // Inspect real painted geometry, not only an SVG wrapper with empty space.
+    const shapes = drawing ? [...drawing.querySelectorAll('path, rect, circle, ellipse')].filter(painted).map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0) : [];
+    if (shapes.length < 3 || Math.max(...shapes.map(r => r.right)) - Math.min(...shapes.map(r => r.left)) < band.width * .50 || Math.max(...shapes.map(r => r.bottom)) - Math.min(...shapes.map(r => r.top)) < band.height * .35) failures.push('prediction place has no substantial painted drawing');
+    const answers = [...scene.querySelectorAll('[data-prediction-answer], .motion-script, .motion-cursor')];
+    if (!answers.length || answers.some(painted)) failures.push('answer visible before prediction reveal');
+    if (scene.querySelector('.is-current, .is-moved, .is-removed, .is-visiting, .is-active, .is-compared')) failures.push('prediction resolved before reveal');
+    for (const selector of ['.explanation', '.slide-footer > span:not(.folio)']) {
+      if (getComputedStyle(opener.querySelector(selector)).visibility !== 'hidden') failures.push('explanation/takeaway spoils prediction');
+    }
+  };
+  assertClosed();
+  const initial = snapshot();
+  await wait(1800);
+  assertClosed();
+  if (snapshot() !== initial) failures.push('prediction loop ran while waiting');
+  const box = prompt?.getBoundingClientRect();
+  if (box) for (const selector of ['.structure-badge', '.eyebrow', 'h2', '.motion-scene']) {
+    const other = opener.querySelector(selector).getBoundingClientRect();
+    if (Math.min(box.right, other.right) > Math.max(box.left, other.left) + 1 && Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top) + 1) failures.push('prediction overlaps ' + selector);
+  }
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+  await wait(0);
+  if (getComputedStyle(scene).visibility !== 'visible' || scene.querySelector('.motion-script').getAttribute('aria-hidden') !== 'false' || [...scene.querySelectorAll('[data-prediction-answer]')].some(el => getComputedStyle(el).visibility !== 'visible')) failures.push('first Space did not reveal answer');
+  for (const selector of ['.explanation', '.slide-footer > span:not(.folio)']) {
+    if (getComputedStyle(opener.querySelector(selector)).visibility !== 'visible') failures.push('first reveal did not explain answer');
+  }
+  const chips = [...scene.querySelectorAll('[data-motion-step]')];
+  if (!chips[${reduced} ? chips.length - 1 : 0].classList.contains('is-current')) failures.push('first reveal started at wrong beat');
+  await wait(1700);
+  if (!chips.at(-1).classList.contains('is-current')) failures.push('prediction answer did not resolve');
+  if (${reduced} && opener.getAnimations({subtree:true}).some(a => a.playState === 'running')) failures.push('prediction reduced motion running');
+  document.getElementById('previous-slide').click();
+  await wait(0);
+  assertClosed();
+  document.getElementById('next-slide').click();
+  await wait(0);
+  if (!chips[${reduced} ? chips.length - 1 : 0].classList.contains('is-current')) failures.push('prediction repeat not deterministic');
+  history.replaceState(null, '', '#1'); window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await wait(0);
+  history.replaceState(null, '', '#${slide}'); window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await wait(0);
+  assertClosed();
+}
 const steps = document.querySelector('.slide.active').querySelectorAll('[data-step]').length;
 for (let i = 0; i < steps; i++) document.getElementById('next-slide').click();
 // Reset cover; diagram stays on its final step, not the next slide.
 ${slide === 1 ? "history.replaceState(null, '', '#1'); window.dispatchEvent(new HashChangeEvent('hashchange'));" : ''}
+// Let the reveal observer install its normal first / reduced final pose before
+// sampling stability. The closed prediction gate was asserted separately above.
+await new Promise(resolve => setTimeout(resolve, 0));
 const activeSlide = document.querySelector('.slide.active');
 // Measure settled entry geometry, not the 22px entrance translate.
 for (const animation of activeSlide.getAnimations({subtree: true})) {
@@ -275,6 +349,11 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     started.textContent = 'waiting for replay mutations';
     await new Promise(resolve => setTimeout(resolve, 0));
+    // A chapter opener re-enters at its question, never an unsolicited answer.
+    if (activeSlide.matches('.chapter-opener')) {
+      document.getElementById('next-slide').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
     const replay = snapshot();
     started.textContent = 'waiting for replay sample at ' + Math.round(performance.now()) + 'ms; hidden=' + document.hidden;
     await new Promise(resolve => setTimeout(resolve, 950));
@@ -285,6 +364,11 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
 const replaySteps = activeSlide.querySelectorAll('[data-step]').length;
 for (let i = 0; i < replaySteps; i++) {
   if (activeSlide.querySelector('.step-pending')) document.getElementById('next-slide').click();
+}
+if (${predictionView}) {
+  history.replaceState(null, '', '#${slide}');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await new Promise(resolve => setTimeout(resolve, 0));
 }
 // Freeze only AFTER the public timing/pause/replay assertions. This prevents
 // another loop tick between the probe and Chrome's screenshot from combining

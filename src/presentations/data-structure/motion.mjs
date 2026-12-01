@@ -1,6 +1,7 @@
 /** Deck-local, import-free scripts: DOM order is execution order (800 ms per beat).
  * Transient markers travel; moved/removed nodes retain their completed operation.
  * Markup is the readable final state even before this enhancement mounts.
+ * Opener scenes reuse the player's first data-step reveal as a prediction gate.
  */
 export function initDiagramMotion(doc = document, win = window) {
   const deck = doc.querySelector('#deck');
@@ -23,6 +24,7 @@ export function initDiagramMotion(doc = document, win = window) {
       block.append(cursor);
     }
     block.dataset.motionReady = 'true';
+    const reveal = block.querySelector('.motion-script[data-step]');
     let timer = null;
     let running = false;
     let index = 0;
@@ -64,6 +66,17 @@ export function initDiagramMotion(doc = document, win = window) {
     }
     function sync() {
       const visible = slide?.classList.contains('active') && !slide.hidden && !doc.hidden;
+      // The player owns reveal state, including Space, Previous and URL re-entry.
+      // Keep the everyday place drawn; only the answer script owns the reveal.
+      if (reveal?.classList.contains('step-pending')) {
+        win.clearTimeout(timer);
+        timer = null;
+        running = false;
+        index = 0;
+        nodes.forEach(node => node.classList.remove(...states));
+        steps.forEach(step => step.classList.remove('is-current'));
+        return;
+      }
       if (!visible || preference.matches) {
         win.clearTimeout(timer);
         timer = null;
@@ -80,9 +93,10 @@ export function initDiagramMotion(doc = document, win = window) {
     return { sync, slide };
   });
   const syncMotion = () => motions.forEach(motion => motion.sync());
-  // Only slide classes matter; observing our own node classes would create a loop.
+  // Observe only player-owned slide/reveal classes, never our own node classes.
   const motionObserver = new MutationObserver(records => {
-    if (records.some(record => record.target.hasAttribute('data-slide'))) syncMotion();
+    if (records.some(record => record.target.hasAttribute('data-slide') ||
+      record.target.matches('.motion-script[data-step]'))) syncMotion();
   });
   motionObserver.observe(deck, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   preference.addEventListener('change', syncMotion);
