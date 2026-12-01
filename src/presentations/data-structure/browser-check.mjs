@@ -124,6 +124,97 @@ function checkShopThread() {
   if (!hit || !thread.contains(hit)) failures.push('shop thread occluded');
   return failures;
 }
+// S14: measure the correspondence a beginner sees, not wrapper presence.
+function checkBeginnerDiagrams() {
+  const slide = document.querySelector('.slide.active');
+  const failures = [];
+  if (slide.id === 'heap-layout') {
+    const tree = [...slide.querySelectorAll('.heap-tree-node')];
+    const cells = [...slide.querySelectorAll('.heap-array-cell')];
+    const values = ['1', '3', '5', '8', '7'];
+    if (tree.length !== 5 || cells.length !== 5) return ['heap needs five tree nodes AND five contiguous array cells'];
+    const scale = slide.getBoundingClientRect().width / 1920;
+    for (let i = 0; i < 5; i++) {
+      for (const element of [tree[i], cells[i]]) {
+        if (element.querySelector('.heap-value')?.textContent !== values[i] || element.querySelector('.heap-index')?.textContent !== 'índice ' + i) failures.push('heap value/index order mismatch at ' + i);
+        const value = element.querySelector('.heap-value').getBoundingClientRect();
+        const label = element.querySelector('.heap-index').getBoundingClientRect();
+        if (Math.abs(value.x + value.width / 2 - label.x - label.width / 2) > scale) failures.push('heap index not horizontally aligned with its value');
+        if (parseFloat(getComputedStyle(element.querySelector('.heap-index')).fontSize) < 24) failures.push('heap index too small');
+      }
+      const visited = tree[i].classList.contains('is-visiting');
+      if (visited !== cells[i].classList.contains('is-visiting')) failures.push('heap tree/array highlights disagree');
+      for (const element of [tree[i], cells[i]]) {
+        const style = getComputedStyle(element.querySelector('rect'));
+        if (style.stroke !== (visited ? 'rgb(255, 42, 133)' : 'rgb(148, 201, 210)') || (visited && parseFloat(style.strokeWidth) < 7)) failures.push('heap shared highlight not visibly distinct');
+      }
+      const box = cells[i].querySelector('rect').getBoundingClientRect();
+      if (i && Math.abs(box.left - cells[i - 1].querySelector('rect').getBoundingClientRect().right) > scale) failures.push('heap array is not contiguous');
+    }
+    const array = slide.querySelector('.heap-array-strip').getBoundingClientRect();
+    const drawing = slide.querySelector('.heap-storage').getBoundingClientRect();
+    if (array.width < drawing.width * .7 || Math.abs(array.left + array.width / 2 - drawing.left - drawing.width / 2) > scale) failures.push('heap strip not substantial/centered under tree');
+    if (array.top <= Math.max(...tree.map(node => node.getBoundingClientRect().bottom))) failures.push('heap array not below complete tree');
+  }
+  if (slide.id === 'queue-model') {
+    const scene = slide.querySelector('[data-motion]');
+    const items = [...scene.querySelectorAll('.queue-item')];
+    const members = items.filter(item => !item.classList.contains('is-removed') && (!item.classList.contains('queue-incoming') || item.classList.contains('is-moved')));
+    const boundary = scene.querySelector('.queue-drawing > .place-outline').getBoundingClientRect();
+    const inside = box => box.left >= boundary.left && box.right <= boundary.right && box.top >= boundary.top && box.bottom <= boundary.bottom;
+    for (const item of items) {
+      const box = item.querySelector('rect').getBoundingClientRect();
+      if (members.includes(item) && !inside(box)) failures.push('live queue item outside container: ' + item.textContent.trim());
+      if (item.classList.contains('is-removed')) {
+        if (box.right > boundary.left) failures.push('departed queue item still inside container');
+        const style = getComputedStyle(item);
+        if (Number(style.opacity) > .35 || getComputedStyle(item.querySelector('rect')).strokeDasharray === 'none') failures.push('departed queue item looks live');
+      }
+      if (item.classList.contains('queue-incoming') && !members.includes(item) && box.left < boundary.right) failures.push('pending arrival already inside queue');
+    }
+    const markers = [...scene.querySelectorAll('.queue-extreme')];
+    if (markers.length !== 2 || members.length < 2) return ['queue needs two independent position markers'];
+    const scale = slide.getBoundingClientRect().width / 1920;
+    for (const [i, target] of [members[0], members.at(-1)].entries()) {
+      const marker = markers[i];
+      if (marker.closest('.queue-item')) failures.push('queue extreme attached to an item');
+      const box = marker.getBoundingClientRect(), item = target.querySelector('rect').getBoundingClientRect();
+      if (Math.abs(box.left + box.width / 2 - item.left - item.width / 2) > scale || box.bottom >= item.top) failures.push('queue extreme not pointing at current extreme');
+      for (const removed of items.filter(item => item.classList.contains('is-removed'))) {
+        if (removed.contains(marker)) failures.push('removed item retained extreme');
+      }
+    }
+    for (const selector of ['.queue-entry-arrow', '.queue-exit-arrow']) {
+      const arrow = scene.querySelector(selector);
+      if (!arrow || !arrow.getAttribute('d').match(/^M(\d+) (\d+) L(\d+) /) || arrow.getBoundingClientRect().width / scale < 80) failures.push('queue lacks substantial directional flow');
+      else {
+        const [, start, , end] = arrow.getAttribute('d').match(/^M(\d+) (\d+) L(\d+) /);
+        if (Number(start) <= Number(end)) failures.push('queue flow points away from FIFO direction');
+      }
+    }
+  }
+  for (const array of slide.querySelectorAll('.array')) {
+    const cursor = array.closest('[data-motion]').querySelector('.motion-cursor');
+    if (!cursor) continue;
+    const pointer = cursor.getBoundingClientRect();
+    const scale = slide.getBoundingClientRect().width / 1920;
+    for (const cell of array.querySelectorAll('[data-index]')) {
+      // Pseudo-elements have no DOMRect API. Reconstruct their painted label
+      // lane from the actual computed font/offset and centered cell geometry.
+      const style = getComputedStyle(cell, '::before');
+      const box = cell.getBoundingClientRect();
+      const fontSize = parseFloat(style.fontSize);
+      const width = cell.dataset.index.length * fontSize * .7 * scale;
+      const left = box.left + box.width / 2 - width / 2;
+      const top = box.top + (parseFloat(style.top) + parseFloat(getComputedStyle(cell).borderTopWidth)) * scale;
+      const height = (parseFloat(style.lineHeight) || fontSize * 1.4) * scale;
+      if (Math.min(pointer.right, left + width) > Math.max(pointer.left, left) && Math.min(pointer.bottom, top + height) > Math.max(pointer.top, top)) failures.push('array cursor obscures index ' + cell.dataset.index);
+      if (style.visibility !== 'visible' || Number(style.opacity) === 0 || fontSize < 28) failures.push('array index not legible');
+    }
+  }
+  return failures;
+}
+const diagramProbe = `failures.push(...(${checkBeginnerDiagrams.toString()})());`;
 const shopProbe = `failures.push(...(${checkShopThread.toString()})());`;
 const progressProbe = `failures.push(...(${checkProgressRail.toString()})());`;
 // Composition/cursor changes affect every teaching beat: retain each for visual inspection.
@@ -147,6 +238,7 @@ const interactionCases = [
   ['decision-positions-key', 'decision-positions'], ['decision-networks-key', 'decision-networks'],
   ['decision-mouse', 'decision-positions'], ['decision-reduced', 'decision-networks'],
   ['decision-cursor', 'decision-positions'],
+  ['queue-dequeue', 'queue-model'], ['queue-final', 'queue-model'],
 ];
 for (const [name, slide, reduced, immersive, size, predictionView] of [...slideIds.flatMap((id, index) => [
   ...[false, true].flatMap(immersive => [false, true].map(reduced => [
@@ -244,6 +336,27 @@ try {
     const event = new KeyboardEvent('keydown', {key:'p', bubbles:true, cancelable:true}); button.dispatchEvent(event);
     check(!event.defaultPrevented, 'P captured from focused control');
   }
+  if (name.startsWith('queue-')) {
+    key('r'); await wait(0);
+    const sequence = [];
+    // Check both the membership cut and the settled pose at EVERY beat, then
+    // the automatic reset. Do not finish transitions before the first check:
+    // that used to hide a live-looking departed item behind correct markers.
+    for (let i = 0; i < 5; i++) {
+      check(beat() === i % 4, 'queue beat/reset out of order: ' + i);
+      failures.push(...(${checkBeginnerDiagrams.toString()})());
+      const live = [...scene.querySelectorAll('.queue-item')].filter(item => !item.classList.contains('is-removed') && (!item.classList.contains('queue-incoming') || item.classList.contains('is-moved'))).map(item => item.textContent.trim());
+      sequence.push(live.join(','));
+      await wait(700);
+      failures.push(...(${checkBeginnerDiagrams.toString()})());
+      if (i < 4) await wait(i === 3 ? 1310 : 110);
+    }
+    check(sequence.join('|') === '8,3,5|3,5|3,5|3,5,7|8,3,5', 'queue contents across loop/reset disagree');
+    // Leave the requested public beat frozen for the 1280x720 screenshot.
+    key('r'); await wait(name === 'queue-dequeue' ? 810 : 2410); key('p');
+    failures.push(...(${checkBeginnerDiagrams.toString()})());
+    check(beat() === (name === 'queue-dequeue' ? 1 : 3), 'wrong queue screenshot beat');
+  }
   if (name.startsWith('decision-')) {
     if (${reduced}) {
       check(beat() === chips().length - 1 && nodes.every(node => getComputedStyle(node.querySelector('small')).visibility === 'visible'), 'reduced initial final state lost');
@@ -324,6 +437,7 @@ try {
   }
   ${progressProbe}
   ${shopProbe}
+  ${diagramProbe}
   const bounds = activeSlide.getBoundingClientRect();
   const stageScale = bounds.width / 1920;
   if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
@@ -552,11 +666,14 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
     if (motion.matches('.motion-scene')) {
       const drawing = motion.querySelector('svg, .array, .motion-rail, .branch-scene, .descent-rail, .inorder-scene, .degenerate-chain, .build-states, .index-tree, .swap-tree, .metro-map, .wave-levels, .decision-rail, table');
       if (!drawing || drawing.getBoundingClientRect().height < scene.height * .70) failures.push('drawing height below 70% of hero band');
+      const observedBeats = new Set();
       const checkLabels = () => {
+      observedBeats.add([...motion.querySelectorAll('[data-motion-step]')].findIndex(step => step.classList.contains('is-current')));
       // Settle finite transitions before comparing actual painted label lanes.
       for (const animation of motion.getAnimations({subtree: true})) {
         if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
       }
+      ${diagramProbe}
       const panel = motion.getBoundingClientRect();
       const cursor = motion.querySelector('.motion-cursor')?.getBoundingClientRect();
       if (cursor && (cursor.top <= panel.top + 1 || cursor.bottom >= panel.bottom - 1 || cursor.left <= panel.left || cursor.right >= panel.right)) failures.push('cursor crosses panel rule');
@@ -596,6 +713,7 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
         }
         }
       }
+      if (!${reduced} && (activeSlide.matches('#heap-layout, #queue-model') || motion.querySelector('.array')) && observedBeats.size !== motion.querySelectorAll('[data-motion-step]').length) failures.push('beginner checks did not observe every loop beat');
     }
     if (scene.width * scene.height < bounds.width * bounds.height * .40) failures.push('scene area below 40%: ' + Math.round(scene.width * scene.height / (bounds.width * bounds.height) * 100) + '%');
     const current = motion.querySelector('[data-motion-step].is-current');

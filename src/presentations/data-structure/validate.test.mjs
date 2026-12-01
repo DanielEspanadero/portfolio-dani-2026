@@ -219,6 +219,33 @@ test('hash model draws numbered niches, a landing entry and a read-back value', 
   assert.doesNotMatch(section, /class="motion-rail"/);
 });
 
+test('heap storage preserves level-order values, indices and the existing parent/children tour', () => {
+  const section = motionSections().find(section => section.includes('id="heap-layout"'));
+  const extract = kind => [...section.matchAll(new RegExp(`<g class="scene-object heap-${kind}"[^>]*>[\\s\\S]*?<\\/g>`, 'g'))].map(([group]) => [
+    group.match(/class="heap-value"[^>]*>([^<]+)/)[1], group.match(/class="heap-index"[^>]*>([^<]+)/)[1],
+  ]);
+  const expected = ['1', '3', '5', '8', '7'].map((value, i) => [value, 'índice ' + i]);
+  assert.deepEqual(extract('tree-node'), expected);
+  assert.deepEqual(extract('array-cell'), expected);
+  assert.deepEqual([...section.matchAll(/data-motion-step="([^"]+)"/g)].map(match => match[1]), ['hi-one ha-one', 'hi-zero ha-zero', 'hi-three ha-three hi-four ha-four']);
+  for (const chip of ['i = 1', 'padre = 0', 'hijos = 3, 4']) assert.ok(section.includes('>' + chip + '</span>'));
+});
+
+test('queue preserves FIFO and original chips while demonstrating arrival at the opposite end', () => {
+  const section = motionSections().find(section => section.includes('id="queue-model"'));
+  assert.match(section, /FIFO, primero en entrar, primero en salir/);
+  for (const chip of ['1 / peek → 8', '2 / dequeue → 8', '3 / nuevo frente', '4 / enqueue → 7']) assert.ok(section.includes('>' + chip + '</span>'));
+  assert.equal([...section.matchAll(/class="queue-extreme /g)].length, 2);
+  assert.match(section, /class="scene-object queue-item queue-incoming" data-motion-id="entering-seven"/);
+});
+
+test('array access and search retain contiguous indexed cells and their original values', () => {
+  for (const id of ['array-access', 'array-search']) {
+    const section = motionSections().find(section => section.includes('id="' + id + '"'));
+    assert.deepEqual([...section.matchAll(/<li class="cell[^"]*"[^>]*data-index="(\d+)"[^>]*>(\d+)<\/li>/g)].map(match => match.slice(1)), [['0', '8'], ['1', '3'], ['2', '5'], ['3', '9']]);
+  }
+});
+
 // Minimal public DOM facade: events and visible copy, not implementation storage.
 class Element {
   constructor() { this.children = []; this.listeners = {}; this.open = false; this.dataset = {}; }

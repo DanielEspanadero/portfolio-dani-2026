@@ -67,9 +67,14 @@ export function initDiagramMotion(doc = document, win = window) {
         const scale = outer.width / block.offsetWidth || 1;
         let x = (inner.left - outer.left + inner.width / 2) / scale - 24;
         let y = (inner.top - outer.top) / scale - 50;
+        // Arrays reserve their upper lane for the index. Point upwards from
+        // below the cell, so both the index and its value remain readable.
+        const arrayCell = target.matches('.array .cell');
+        cursor.textContent = arrayCell ? '▲' : '▼';
+        if (arrayCell) y = (inner.bottom - outer.top) / scale + 20;
         // A root near the upper rule has no lane above it. Point beside it
         // instead of straddling the rule or covering the value inside it.
-        if (y < 14) {
+        if (!arrayCell && y < 14) {
           x = (inner.right - outer.left) / scale + 16;
           y = (inner.top - outer.top + inner.height / 2) / scale - 24;
         }

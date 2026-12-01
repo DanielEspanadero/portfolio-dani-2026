@@ -718,6 +718,24 @@ body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.d
   margin-left: auto;
 }
 .slide-footer:has(.running-case, .case-answer) > span { flex-shrink: 0; }
+/* S14: the tree and its contiguous storage share numbers, indices and beats. */
+.heap-storage .heap-index { font: 26px var(--mono); fill: var(--cyan); }
+.heap-tree-node .heap-value { transform: translateY(-6px); }
+.heap-tree-node .heap-index { transform: translateY(5px); }
+.heap-storage .is-visiting rect { fill: #402039; }
+/* Position pointers are siblings of payloads: departures never carry them. */
+.queue-extreme path { fill: none; stroke: var(--pink); stroke-width: 5; }
+.queue-extreme text { fill: var(--pink); font-size: 30px; }
+.queue-incoming:not(.is-moved) rect { stroke-dasharray: 10 8; }
+.queue-drawing:has([data-motion-id="front-eight"].is-removed) .queue-front { transform: translateX(280px); }
+.queue-drawing:has(.queue-incoming.is-moved) .queue-rear { transform: translateX(280px); }
+/* Cut membership and its position marker together; do not tween a pointer
+   across non-extreme items while the arrival is already a queue member. */
+/* Membership is a discrete cut, including on reset: never leave a live
+   payload inside after its pointer advances, or outside after arrival. */
+.queue-drawing .queue-item { transition: none; }
+.queue-drawing .queue-item.is-removed rect { stroke-dasharray: 10 8; }
+.queue-drawing .queue-item.is-visiting rect { fill: #402039; }
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
