@@ -26,13 +26,100 @@ const slideIds = [...assets.slides.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].m
 // Explicit named cases guard coverage even if a scene is accidentally removed.
 const requiredMotionCases = ['tree-phonebook', 'tree-order', 'tree-insert', 'tree-inorder', 'tree-height', 'heap-tournament', 'heap-layout', 'heap-insert', 'heap-extract', 'heap-build', 'heap-search-error', 'graph-metro', 'graph-storage', 'graph-bfs', 'graph-path', 'graph-dfs', 'graph-shortest-error', 'graph-visited-error', 'decision-positions', 'decision-networks', 'decision-guide', 'closing'];
 const failedCases = [];
+const virtualTimeBudget = 20000;
+let passedCases = 0;
+let selectedCases = 0;
 try {
 for (const id of requiredMotionCases) assert.ok(slideIds.includes(id), `missing motion case ${id}`);
-for (const [name, slide, reduced, size] of slideIds.flatMap((id, index) => [
-  [id, index + 1, false, '1280,720'], [id + '-reduced', index + 1, true, '1280,720'],
-])) {
-  const probe = `
+for (const [name, slide, reduced, immersive, size] of slideIds.flatMap((id, index) =>
+  [false, true].flatMap(immersive => [false, true].map(reduced => [
+    id + (immersive ? '-immersive' : '') + (reduced ? '-reduced' : ''),
+    index + 1, reduced, immersive, '1280,720',
+  ])),
+)) {
+  if (process.env.ONLY_CASE && name !== process.env.ONLY_CASE) continue;
+  selectedCases++;
+  // Keep this branch entirely synchronous: immersive motion can starve Chrome's
+  // virtual-time timers. Windowed cases below own the temporal behaviour checks.
+  const probe = immersive ? `
+const failures = [];
+try {
+  document.body.classList.add('immersive');
+  window.dispatchEvent(new Event('resize'));
+  const activeSlide = document.querySelector('.slide.active');
+  const steps = activeSlide.querySelectorAll('[data-step]').length;
+  for (let i = 0; i < steps; i++) document.getElementById('next-slide').click();
+  ${slide === 1 ? "history.replaceState(null, '', '#1'); window.dispatchEvent(new HashChangeEvent('hashchange'));" : ''}
+  for (const animation of activeSlide.getAnimations({subtree: true})) {
+    if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
+  }
+  const bounds = activeSlide.getBoundingClientRect();
+  const stageScale = bounds.width / 1920;
+  if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
+  if (bounds.left < -1 || bounds.right > innerWidth + 1 || bounds.top < -1 || bounds.bottom > innerHeight + 1) failures.push('stage outside viewport');
+  if (document.querySelectorAll('.slide.active').length !== 1) failures.push('active slide count');
+  if (activeSlide !== document.querySelectorAll('.slide')[${slide - 1}]) failures.push('wrong slide');
+  if (activeSlide.querySelector('.step-pending')) failures.push('incomplete final state');
+  const badge = activeSlide.querySelector('.structure-badge');
+  if (!badge) failures.push('missing structure badge');
+  else {
+    const badgeRect = badge.getBoundingClientRect();
+    const badgeStyle = getComputedStyle(badge);
+    const badgeToken = badge.querySelector('span')?.textContent.trim() || '';
+    if (badgeStyle.display === 'none' || badgeStyle.visibility !== 'visible' || Number(badgeStyle.opacity) < 1) failures.push('structure badge not visible');
+    // All badge dimensions and anchor tolerances are expressed in stage units.
+    if (badgeRect.width / stageScale < 80 || badgeRect.height / stageScale < 18) failures.push('structure badge has no painted size');
+    if (Math.abs((bounds.right - badgeRect.right) / stageScale - 64) > 1) failures.push('structure badge left the top-right anchor');
+    if (badgeRect.left < bounds.left - stageScale || badgeRect.top < bounds.top - stageScale || badgeRect.right > bounds.right + stageScale || badgeRect.bottom > bounds.bottom + stageScale) failures.push('structure badge outside the stage');
+    if ((badgeRect.bottom - bounds.top) / stageScale > 52) failures.push('structure badge crosses the top rule');
+    if (!badge.textContent.replace(badgeToken, '').trim()) failures.push('structure badge names no structure');
+    for (const selector of ['.slide-heading', '.eyebrow', '.composition']) {
+      const box = activeSlide.querySelector(selector)?.getBoundingClientRect();
+      if (box && badgeRect.bottom > box.top + stageScale) failures.push('structure badge overlaps ' + selector);
+    }
+    for (let ancestor = badge.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      const style = getComputedStyle(ancestor);
+      if (Number(style.opacity) < 1) failures.push('structure badge has faded ancestor: ' + ancestor.tagName + '.' + ancestor.className);
+      if (style.visibility !== 'visible' || style.display === 'none') failures.push('structure badge has hidden ancestor: ' + ancestor.tagName);
+    }
+    const badgeChapter = (activeSlide.dataset.chapter || '').split('/')[0].trim();
+    if (/^\\d+b?$/.test(badgeChapter) && badgeToken !== badgeChapter) failures.push('structure badge chapter drift');
+  }
+  for (const child of activeSlide.querySelectorAll('h1, h2, pre, .composition, .slide-footer, figure, table, .rule p')) {
+    const rect = child.getBoundingClientRect();
+    if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1) failures.push('content bounds: ' + child.tagName + '.' + child.className);
+  }
+  for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
+    const scene = motion.getBoundingClientRect();
+    if (scene.width * scene.height < bounds.width * bounds.height * .40) failures.push('scene area below 40%: ' + Math.round(scene.width * scene.height / (bounds.width * bounds.height) * 100) + '%');
+  }
+} catch (error) {
+  failures.push('probe exception: ' + error.name + ': ' + error.message);
+}
+const proof = document.createElement('output');
+proof.id = 'browser-proof';
+proof.hidden = true;
+proof.textContent = failures.length ? failures.join(', ') : 'PASS ${name}';
+document.body.append(proof);
+` : `
+// Bind the host-side mode for the experimental timing/pause gates below.
+const immersive = false;
+const started = document.createElement('output');
+started.id = 'browser-probe-start';
+started.hidden = true;
+started.textContent = ${JSON.stringify(name)};
+document.body.append(started);
+const failures = [];
+try {
+// Headless Chrome cannot enter the real Fullscreen API; the player's
+// fullscreenchange body-class toggle plus resize is our immersive-mode proxy.
+if (${immersive}) {
+  document.body.classList.add('immersive');
+  window.dispatchEvent(new Event('resize'));
+}
+started.textContent = 'waiting for fonts';
 await document.fonts.ready;
+started.textContent = 'checking geometry';
 const steps = document.querySelector('.slide.active').querySelectorAll('[data-step]').length;
 for (let i = 0; i < steps; i++) document.getElementById('next-slide').click();
 // Reset cover; diagram stays on its final step, not the next slide.
@@ -44,7 +131,6 @@ for (const animation of activeSlide.getAnimations({subtree: true})) {
 }
 const bounds = activeSlide.getBoundingClientRect();
 const deckBounds = document.getElementById('deck').getBoundingClientRect();
-const failures = [];
 if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
 if (bounds.left < deckBounds.left - 1 || bounds.right > deckBounds.right + 1 || bounds.top < deckBounds.top - 1 || bounds.bottom > deckBounds.bottom + 1) failures.push('stage outside viewport');
 if (document.querySelectorAll('.slide.active').length !== 1) failures.push('active slide count');
@@ -61,12 +147,19 @@ else {
   // The stage is scaled to the viewport: measure the badge in stage units, not viewport pixels.
   const stageScale = bounds.width / 1920;
   if (badgeRect.width / stageScale < 80 || badgeRect.height / stageScale < 18) failures.push('structure badge has no painted size');
-  if (badgeRect.left < bounds.left + bounds.width / 2) failures.push('structure badge left the top-right anchor');
-  if (badgeRect.top < bounds.top - 1 || badgeRect.right > bounds.right + 1) failures.push('structure badge outside the stage');
+  if (Math.abs((bounds.right - badgeRect.right) / stageScale - 64) > 1) failures.push('structure badge left the top-right anchor');
+  if (badgeRect.left < bounds.left - 1 || badgeRect.top < bounds.top - 1 || badgeRect.right > bounds.right + 1 || badgeRect.bottom > bounds.bottom + 1) failures.push('structure badge outside the stage');
   if ((badgeRect.bottom - bounds.top) / bounds.height * 1080 > 52) failures.push('structure badge crosses the top rule');
   if (!badge.textContent.replace(badgeToken, '').trim()) failures.push('structure badge names no structure');
-  const headingBox = activeSlide.querySelector('.slide-heading')?.getBoundingClientRect();
-  if (headingBox && badgeRect.bottom > headingBox.top) failures.push('structure badge overlaps the heading');
+  for (const selector of ['.slide-heading', '.eyebrow', '.composition']) {
+    const box = activeSlide.querySelector(selector)?.getBoundingClientRect();
+    if (box && badgeRect.bottom > box.top + 1) failures.push('structure badge overlaps ' + selector);
+  }
+  if (${immersive}) {
+    for (let ancestor = badge.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (Number(getComputedStyle(ancestor).opacity) < 1) failures.push('structure badge has faded ancestor: ' + ancestor.tagName + '.' + ancestor.className);
+    }
+  }
   const badgeChapter = (activeSlide.dataset.chapter || '').split('/')[0].trim();
   if (/^\\d+b?$/.test(badgeChapter) && badgeToken !== badgeChapter) failures.push('structure badge chapter drift');
 }
@@ -100,8 +193,9 @@ document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: tru
 if (document.getElementById('presenter-notes').open) failures.push('Escape did not close notes');
 if (matchMedia('(prefers-reduced-motion: reduce)').matches !== ${reduced}) failures.push('motion preference');
 if (${reduced} && activeSlide.getAnimations({subtree: true}).some(a => a.playState === 'running')) failures.push('running reduced animation');
-if (${JSON.stringify(requiredMotionCases)}.includes('${name}'.replace(/-reduced$/, '')) && !activeSlide.querySelector('[data-motion]')) failures.push('required scene missing motion');
+if (${JSON.stringify(requiredMotionCases)}.includes(${JSON.stringify(slideIds[slide - 1])}) && !activeSlide.querySelector('[data-motion]')) failures.push('required scene missing motion');
 for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
+    started.textContent = 'checking motion ' + motion.dataset.motion;
     const snapshot = () => [...motion.querySelectorAll('[data-motion-id]')].map(node => node.className.baseVal ?? node.className).join('|');
     const before = snapshot();
     await new Promise(resolve => setTimeout(resolve, 950));
@@ -143,9 +237,15 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
       checkLabels();
       if (!${reduced}) {
         // Visit a complete loop, including retained move states and backtracking.
+        // Timed motion sampling is also a per-slide behaviour, already covered by the
+        // windowed case. Under immersive mode Chrome stops advancing virtual time while
+        // this scene animates, so the samples never fire; the immersive concern here is
+        // geometry and paint, which the static checks below still cover.
+        if (!immersive) {
         for (let beat = 0; beat < motion.querySelectorAll('[data-motion-step]').length + 2; beat++) {
           await new Promise(resolve => setTimeout(resolve, 800));
           checkLabels();
+        }
         }
       }
     }
@@ -157,18 +257,29 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
       if (occurrences !== 1) failures.push('visible narration repeated: ' + text + ' (' + occurrences + ')');
     }
     if (motion.querySelector('[data-motion-status]')) failures.push('duplicate status node');
+    started.textContent = 'after motion checks ' + Math.round(performance.now()) + 'ms';
+    // Pause/replay is a per-slide timing contract, not a layout one: this slide's
+    // windowed case already asserts it, and duplicating it under immersive mode
+    // stalled virtual-time timers on array-end without testing anything new.
+    if (!immersive) {
+    started.textContent = 'checking pause/replay ' + motion.dataset.motion;
     history.replaceState(null, '', '#1');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
+    started.textContent = 'waiting for hidden-slide mutations';
     await new Promise(resolve => setTimeout(resolve, 0));
     const paused = snapshot();
+    started.textContent = 'waiting for pause sample';
     await new Promise(resolve => setTimeout(resolve, 950));
     if (snapshot() !== paused) failures.push('hidden motion still running');
     history.replaceState(null, '', '#${slide}');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
+    started.textContent = 'waiting for replay mutations';
     await new Promise(resolve => setTimeout(resolve, 0));
     const replay = snapshot();
+    started.textContent = 'waiting for replay sample at ' + Math.round(performance.now()) + 'ms; hidden=' + document.hidden;
     await new Promise(resolve => setTimeout(resolve, 950));
     if (!${reduced} && snapshot() === replay) failures.push('replay did not restart');
+    }
 }
 // Replay resets manual reveals; restore them for the screenshot, not the next slide.
 const replaySteps = activeSlide.querySelectorAll('[data-step]').length;
@@ -185,35 +296,53 @@ document.dispatchEvent(new Event('visibilitychange'));
 for (const animation of activeSlide.getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
 }
+} catch (error) {
+  failures.push('probe exception: ' + error.name + ': ' + error.message);
+}
+started.textContent = 'writing proof ' + Math.round(performance.now()) + 'ms';
 const proof = document.createElement('output');
 proof.id = 'browser-proof';
 proof.hidden = true;
 proof.textContent = failures.length ? failures.join(', ') : 'PASS ${name}';
 document.body.append(proof);
+// The DOM dump can freeze on the last write under immersive virtual time; the title
+// is serialised early and reliably, so the verdict travels on both channels.
+document.title = proof.textContent;
 `;
   const html = join(scratch, `${name}.html`);
   writeFileSync(html, renderPresentation({ ...assets, controller: assets.controller + probe }));
   const output = execFileSync(chrome, [
     '--headless', '--disable-gpu', '--no-sandbox', '--disable-background-networking',
     '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(scratch, `profile-${name}`)}`,
-    `--window-size=${size}`, '--hide-scrollbars', '--virtual-time-budget=20000',
+    `--window-size=${size}`, '--hide-scrollbars', `--virtual-time-budget=${virtualTimeBudget}`,
     ...(reduced ? ['--force-prefers-reduced-motion=reduce'] : []),
     `--screenshot=${join(scratch, `${name}.png`)}`, '--dump-dom',
     `${pathToFileURL(html).href}#${slide}`,
   ], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
-  const passed = output.includes(`id="browser-proof" hidden="">PASS ${name}</output>`);
+  const passed = output.includes(`id="browser-proof" hidden="">PASS ${name}</output>`)
+    || output.includes(`<title>PASS ${name}</title>`);
   if (!passed) {
-    const failure = `${name}: ${output.match(/<output[^>]*>.*?<\/output>/)?.[0] || 'probe did not execute'}`;
+    const finalProof = output.match(/<output id="browser-proof"[^>]*>(.*?)<\/output>/)?.[1]
+      || output.match(/<title>(.*?)<\/title>/)?.[1];
+    const diagnostic = output.includes('id="browser-probe-start"')
+      ? `probe did not finish within the budget (${virtualTimeBudget}ms); ${output.match(/<output id="browser-probe-start"[^>]*>(.*?)<\/output>/)?.[1] || 'started'}`
+      : 'probe did not execute';
+    const failure = `${name}: ${finalProof || diagnostic}`;
     failedCases.push(failure);
     console.error(`FAIL ${failure}`);
   }
-  if (!reduced && screenshotIds.includes(name)) {
+  if (!reduced && screenshotIds.includes(slideIds[slide - 1])) {
     const retained = join(screenshots, `${name}.png`);
     copyFileSync(join(scratch, `${name}.png`), retained);
     console.log(`SCREENSHOT ${retained}`);
   }
-  if (passed) console.log(`PASS ${name}: screenshot, fixed 16:9 fit, active visibility, content bounds, N/Escape, motion timing/pause/replay${reduced ? ', static final state' : ''}`);
+  if (passed) {
+    passedCases++;
+    console.log(`PASS ${name}: screenshot, fixed 16:9 fit, active visibility, content bounds, ${immersive ? 'synchronous immersive badge paint/anchor, scene area' : 'N/Escape, motion timing/pause/replay' + (reduced ? ', static final state' : '')}`);
+  }
 }
+console.log(`Browser cases: ${passedCases} passed, ${failedCases.length} failed, ${selectedCases} selected`);
+assert.ok(selectedCases > 0, `ONLY_CASE matched no case: ${process.env.ONLY_CASE}`);
 assert.equal(failedCases.length, 0, failedCases.join('\n'));
 } finally {
   // This checker owns only its freshly-created system-temp subtree.
