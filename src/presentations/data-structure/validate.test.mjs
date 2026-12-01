@@ -71,6 +71,31 @@ test('catalog count, folios and chapter numbering agree with the real deck', () 
 const motionSections = () => [...read('../../content/data-structure/slides.html').matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(match => match[0]);
 const motionChapters = ['Fundamentos', '01 / Array', '02 / Lista enlazada', '03 / Pila', '04 / Cola', '04b / Cola de prioridad', '05 / Tabla hash', '06 / Árbol', '07 / Heap', '08 / Grafo', 'Cierre'];
 
+// S8: a learner must never wonder which structure the current slide is teaching.
+const structureByChapter = {
+  '01 / Array': 'Array', '02 / Lista enlazada': 'Lista enlazada', '03 / Pila': 'Pila', '04 / Cola': 'Cola',
+  '04b / Cola de prioridad': 'Cola de prioridad', '05 / Tabla hash': 'Tabla hash', '06 / Árbol': 'Árbol',
+  '07 / Heap': 'Heap', '08 / Grafo': 'Grafo',
+};
+
+test('every slide states the concrete structure it teaches', () => {
+  const sections = motionSections();
+  assert.ok(sections.length >= 52, 'expected the full deck');
+  for (const section of sections) {
+    const id = section.match(/id="([^"]+)"/)[1];
+    const badges = [...section.matchAll(/<p class="structure-badge" aria-hidden="true"><span>([^<]+)<\/span>([^<]+)<\/p>/g)];
+    assert.equal(badges.length, 1, `${id}: expected exactly one structure badge`);
+    const [token, name] = badges[0].slice(1).map(part => part.trim());
+    assert.ok(name, `${id}: badge names no structure`);
+    const chapter = section.match(/data-chapter="([^"]+)"/)[1];
+    assert.notEqual(name, chapter, `${id}: badge repeats the chapter instead of the structure`);
+    const number = chapter.split('/')[0].trim();
+    if (/^\d+b?$/.test(number)) assert.equal(token, number, `${id}: badge chapter drift`);
+    const expected = structureByChapter[chapter];
+    if (expected) assert.ok(name.startsWith(expected), `${id}: badge must name ${expected}`);
+  }
+});
+
 test('each reworked teaching slide has a looping diagram', () => {
   for (const section of motionSections().filter(section => motionChapters.some(chapter => section.includes(`data-chapter="${chapter}"`)))) {
     assert.match(section, /data-motion="[^"]+"/, section.match(/id="([^"]+)"/)[1]);

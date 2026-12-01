@@ -51,6 +51,25 @@ if (document.querySelectorAll('.slide.active').length !== 1) failures.push('acti
 if (activeSlide.querySelector('.step-pending')) failures.push('incomplete final state');
 if (activeSlide !== document.querySelectorAll('.slide')[${slide - 1}]) failures.push('wrong slide');
 if (getComputedStyle(document.querySelector('.slide:not(.active)')).visibility !== 'hidden') failures.push('inactive visibility');
+const badge = activeSlide.querySelector('.structure-badge');
+if (!badge) failures.push('missing structure badge');
+else {
+  const badgeRect = badge.getBoundingClientRect();
+  const badgeStyle = getComputedStyle(badge);
+  const badgeToken = badge.querySelector('span')?.textContent.trim() || '';
+  if (badgeStyle.visibility !== 'visible' || badgeStyle.opacity === '0') failures.push('structure badge not visible');
+  // The stage is scaled to the viewport: measure the badge in stage units, not viewport pixels.
+  const stageScale = bounds.width / 1920;
+  if (badgeRect.width / stageScale < 80 || badgeRect.height / stageScale < 18) failures.push('structure badge has no painted size');
+  if (badgeRect.left < bounds.left + bounds.width / 2) failures.push('structure badge left the top-right anchor');
+  if (badgeRect.top < bounds.top - 1 || badgeRect.right > bounds.right + 1) failures.push('structure badge outside the stage');
+  if ((badgeRect.bottom - bounds.top) / bounds.height * 1080 > 52) failures.push('structure badge crosses the top rule');
+  if (!badge.textContent.replace(badgeToken, '').trim()) failures.push('structure badge names no structure');
+  const headingBox = activeSlide.querySelector('.slide-heading')?.getBoundingClientRect();
+  if (headingBox && badgeRect.bottom > headingBox.top) failures.push('structure badge overlaps the heading');
+  const badgeChapter = (activeSlide.dataset.chapter || '').split('/')[0].trim();
+  if (/^\\d+b?$/.test(badgeChapter) && badgeToken !== badgeChapter) failures.push('structure badge chapter drift');
+}
 for (const child of activeSlide.querySelectorAll('h1, h2, pre, .composition, .slide-footer, figure, table, .rule p')) {
   const rect = child.getBoundingClientRect();
   if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || rect.bottom > bounds.bottom + 1) failures.push('content bounds: ' + child.tagName + '.' + child.className + ' / bottom=' + Math.round((rect.bottom - bounds.top) / bounds.height * 1080));

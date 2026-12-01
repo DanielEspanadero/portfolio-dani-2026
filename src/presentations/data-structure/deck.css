@@ -179,6 +179,15 @@ a { color: var(--cyan); }
 .slide-heading { position: absolute; left: 120px; right: 120px; top: 90px; }
 .eyebrow, .bookkeeping, .folio { font: 24px/1.4 var(--mono); color: var(--cyan); }
 .eyebrow { margin-bottom: 30px; letter-spacing: .09em; }
+/* S8: every slide names the concrete structure it teaches. Out of flow, so the
+   slide composition and its grid are untouched, and it stays put on every beat. */
+.structure-badge {
+    position: absolute; top: 14px; right: 64px; z-index: 6; margin: 0;
+    display: flex; align-items: baseline; gap: 12px;
+    font: 23px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    color: var(--cyan); pointer-events: none;
+}
+.structure-badge > span { color: var(--pink); letter-spacing: .06em; }
 h2 { font-size: 88px; line-height: 1.04; letter-spacing: -3px; font-weight: 650; }
 .lead { font-size: 36px; line-height: 1.4; margin-top: 24px; color: var(--muted); max-width: 1530px; }
 .composition { position: absolute; top: 390px; left: 120px; right: 120px; height: 510px; }

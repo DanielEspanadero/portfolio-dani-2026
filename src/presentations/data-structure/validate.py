@@ -5,6 +5,18 @@ import re
 import sys
 
 ROOT = Path('src/presentations/data-structure')
+# S8: a slide inside a single-structure chapter must keep naming that structure.
+STRUCTURE_BY_CHAPTER = {
+    '01 / Array': 'Array',
+    '02 / Lista enlazada': 'Lista enlazada',
+    '03 / Pila': 'Pila',
+    '04 / Cola': 'Cola',
+    '04b / Cola de prioridad': 'Cola de prioridad',
+    '05 / Tabla hash': 'Tabla hash',
+    '06 / Árbol': 'Árbol',
+    '07 / Heap': 'Heap',
+    '08 / Grafo': 'Grafo',
+}
 APPENDED_CHAPTERS = {
     '03 / Pila': 2,
     '04 / Cola': 2,
@@ -77,6 +89,18 @@ def structure():
     assert 'data-motion-status' not in (ROOT / 'motion.mjs').read_text(), 'motion must update chips only'
     sections = re.findall(r'<section\b[^>]*>[\s\S]*?</section>', source)
     for section in sections:
+        badges = re.findall(r'<p class="structure-badge" aria-hidden="true"><span>([^<]+)</span>([^<]+)</p>', section)
+        assert len(badges) == 1, 'every slide states its concrete structure exactly once'
+        token, name = (part.strip() for part in badges[0])
+        assert name, 'structure badge needs a structure name'
+        chapter = re.search(r'data-chapter="([^"]+)"', section).group(1)
+        assert name != chapter, f'badge repeats the chapter instead of the structure: {chapter}'
+        number = chapter.split('/')[0].strip()
+        if re.fullmatch(r'\d+b?', number):
+            assert token == number, f'badge chapter drift: {token} vs {chapter}'
+        expected = STRUCTURE_BY_CHAPTER.get(chapter)
+        if expected:
+            assert name.startswith(expected), f'badge must name {expected}, got {name}'
         if 'chapter-opener' in section:
             assert 'class="motion-scene' in section, 'analogy missing scene'
             assert 'data-motion-final=' in section and 'data-motion-step=' in section, 'analogy missing final state or steps'
