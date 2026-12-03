@@ -290,7 +290,7 @@ code { font-family: var(--mono); }
 .deck-ready .step-pending { visibility: hidden; opacity: 0; pointer-events: none; }
 .slide.active [data-step]:not(.step-pending) .dock { animation: dock .65s steps(4, end) 1 both; }
 @keyframes dock { from { transform: translateY(-32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-/* === LOOPING TEACHING GRAMMAR: big markers, explicit verbs, stable text === */
+/* === SCRIPTED TEACHING GRAMMAR: big markers, explicit verbs, stable text === */
 .motion-scene { position: relative; padding: 18px 0; }
 .motion-rail { display: flex; align-items: center; gap: 26px; min-height: 220px; padding: 36px 0; }
 .motion-node { position: relative; width: 210px; display: grid; align-content: center; justify-items: center; gap: 10px; flex: 0 0 210px; min-height: 140px; padding: 18px; border: 3px solid var(--cyan); border-radius: 12px; background: var(--stage-bg); font: 40px/1.2 var(--mono); transition: transform .6s ease, opacity .5s, border-color .3s; }
@@ -736,6 +736,10 @@ body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.d
 .queue-drawing .queue-item { transition: none; }
 .queue-drawing .queue-item.is-removed rect { stroke-dasharray: 10 8; }
 .queue-drawing .queue-item.is-visiting rect { fill: #402039; }
+/* === BIG O: reuse the table/rail grammar, retaining projected type size === */
+#complexity .costs { height: 500px; }
+#complexity .costs th, #complexity .costs td { padding: 14px 16px; }
+:is(#complexity-quadratic, #complexity-cautions) .motion-node { width: 360px; flex-basis: 360px; }
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

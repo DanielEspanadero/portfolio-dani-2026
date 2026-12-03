@@ -39,6 +39,7 @@ export function initDiagramMotion(doc = document, win = window) {
     const reveal = block.querySelector('.motion-script[data-step]');
     let timer = null;
     let running = false;
+    let completed = false;
     let index = 0;
     let frozen = false;
     let chosen = false;
@@ -85,10 +86,13 @@ export function initDiagramMotion(doc = document, win = window) {
       }
     }
     function tick() {
+      timer = null;
       apply(index);
-      const last = index === steps.length - 1;
-      index = last ? 0 : index + 1;
-      schedule(last ? 2000 : 800);
+      completed = index === steps.length - 1;
+      if (!completed) {
+        index++;
+        schedule(800);
+      }
     }
     function schedule(delay) {
       remaining = delay;
@@ -106,7 +110,12 @@ export function initDiagramMotion(doc = document, win = window) {
         if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
       });
     }
+    function available() {
+      return slide?.classList.contains('active') && !slide.hidden && !doc.hidden &&
+        !reveal?.classList.contains('step-pending') && steps.length > 0;
+    }
     function restart() {
+      if (!available()) return;
       stop();
       settle();
       chosen = false;
@@ -114,16 +123,14 @@ export function initDiagramMotion(doc = document, win = window) {
       nodes.forEach(node => node.classList.remove('is-selected'));
       steps.forEach(step => { if (decision) step.setAttribute('aria-pressed', 'false'); });
       index = 0;
-      running = false;
+      running = true;
+      completed = preference.matches || steps.length === 1;
       // A repeat is a cut to the first pose, not a backwards cursor journey.
       block.classList.add('motion-restarting');
-      if (!reveal?.classList.contains('step-pending') && steps.length) {
-        apply(preference.matches ? steps.length - 1 : 0);
-        index = 1 % steps.length;
-        remaining = steps.length === 1 ? 2000 : 800;
-        running = true;
-        if (!frozen && !preference.matches) schedule(remaining);
-      }
+      apply(preference.matches ? steps.length - 1 : 0);
+      index = Math.min(1, steps.length - 1);
+      remaining = 800;
+      if (!frozen && !completed) schedule(remaining);
       block.getBoundingClientRect();
       block.classList.remove('motion-restarting');
       sync();
@@ -138,37 +145,39 @@ export function initDiagramMotion(doc = document, win = window) {
       } else {
         pausedAnimations.forEach(animation => animation.play());
         pausedAnimations = [];
-        if (running && !chosen && !preference.matches) schedule(remaining);
+        if (running && !completed && !chosen && available() && !preference.matches) schedule(remaining);
         else sync();
       }
     }
     function choose(offset) {
+      if (!available() || !steps[offset]) return;
       stop();
       settle();
       chosen = true;
       block.classList.add('decision-chosen');
       running = true;
-      apply(offset); // The loop, keyboard and pointer all use the same reveal.
+      apply(offset); // The tour, keyboard and pointer all use the same reveal.
     }
     if (decision) steps.forEach((step, offset) => step.addEventListener('click', () => choose(offset)));
     function sync() {
-      const visible = slide?.classList.contains('active') && !slide.hidden && !doc.hidden;
+      const active = slide?.classList.contains('active') && !slide.hidden;
       // The player owns reveal state, including Space, Previous and URL re-entry.
       // Keep the everyday place drawn; only the answer script owns the reveal.
       if (reveal?.classList.contains('step-pending')) {
-        win.clearTimeout(timer);
-        timer = null;
+        stop();
         running = false;
+        completed = false;
         index = 0;
         nodes.forEach(node => node.classList.remove(...states));
         steps.forEach(step => step.classList.remove('is-current'));
         return;
       }
-      if (!visible || preference.matches) {
-        win.clearTimeout(timer);
-        timer = null;
-        running = false;
-        if (!slide?.classList.contains('active') || slide.hidden) {
+      if (!active || doc.hidden || preference.matches) {
+        if (timer !== null) remaining = Math.max(0, deadline - win.performance.now());
+        stop();
+        if (!active) {
+          running = false;
+          completed = false;
           frozen = false;
           chosen = false;
           block.classList.remove('decision-chosen');
@@ -176,19 +185,37 @@ export function initDiagramMotion(doc = document, win = window) {
           steps.forEach(step => { if (decision) step.setAttribute('aria-pressed', 'false'); });
           settle();
         }
-        if (preference.matches && steps.length && !chosen) apply(steps.length - 1);
+        if (active && preference.matches && steps.length && !chosen) {
+          running = true;
+          completed = true;
+          settle();
+          apply(steps.length - 1);
+        }
         return;
       }
-      if (frozen || chosen) return;
+      if (frozen || chosen || completed) return;
       if (!running && steps.length) {
         running = true;
         index = 0;
         tick();
-      }
+      } else if (running && timer === null) schedule(remaining);
     }
-    return { sync, slide, restart, freeze, choose: decision ? choose : null };
+    return { sync, slide, available, restart, freeze, choose: decision ? choose : null };
   });
-  const syncMotion = () => motions.forEach(motion => motion.sync());
+  // Deck-local enhancement of the existing external chrome; no stage content
+  // or shared player markup/controller changes. Native button supports AT/touch.
+  const replay = doc.createElement('button');
+  replay.id = 'motion-replay';
+  replay.type = 'button';
+  replay.textContent = 'Repetir animación';
+  replay.setAttribute('aria-keyshortcuts', 'R');
+  replay.title = 'Repetir animación (R)';
+  doc.querySelector('.toolbar-actions')?.append(replay);
+  replay.addEventListener('click', () => motions.filter(motion => motion.available()).forEach(motion => motion.restart()));
+  const syncMotion = () => {
+    motions.forEach(motion => motion.sync());
+    replay.disabled = !motions.some(motion => motion.available());
+  };
   // Observe only player-owned slide/reveal classes, never our own node classes.
   const motionObserver = new MutationObserver(records => {
     if (records.some(record => record.target.hasAttribute('data-slide') ||
@@ -199,7 +226,7 @@ export function initDiagramMotion(doc = document, win = window) {
     if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
       doc.querySelector('dialog[open]') || event.target?.closest?.('input, select, textarea, button, a, summary, [contenteditable]')) return;
     const key = event.key.toLowerCase();
-    const active = motions.filter(motion => motion.slide?.classList.contains('active') && !motion.slide.hidden);
+    const active = motions.filter(motion => motion.available());
     const targets = /^[1-4]$/.test(key) ? active.filter(motion => motion.choose) : active;
     if (!targets.length || !['r', 'p', '1', '2', '3', '4'].includes(key)) return;
     event.preventDefault();
