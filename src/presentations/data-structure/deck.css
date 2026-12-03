@@ -740,6 +740,23 @@ body:not(.deck-ready) [data-motion="heap-sift-up"] [data-motion-id], body:not(.d
 #complexity .costs { height: 500px; }
 #complexity .costs th, #complexity .costs td { padding: 14px 16px; }
 :is(#complexity-quadratic, #complexity-cautions) .motion-node { width: 360px; flex-basis: 360px; }
+/* === FOUNDATIONS EXTENSION: scoped copy lanes, unchanged stage/player === */
+/* Definitions are ordinary header text, never children of a gated answer. */
+.chapter-opener:has(.structure-definition) .structure-definition {
+  font-size: 27px; line-height: 1.3; color: var(--text); margin-top: 10px;
+}
+.slide.chapter-opener:has(.structure-definition) .prediction-prompt {
+  font-size: 30px; line-height: 1.35; margin-top: 8px;
+}
+.slide.chapter-opener:has(.structure-definition) .composition {
+  top: 300px; height: 680px; grid-template-rows: 480px 120px;
+}
+.chapter-opener:has(.structure-definition) .composition .motion-scene { height: 680px; }
+.chapter-opener:has(.structure-definition) .composition .everyday-scene { height: 480px; }
+.foundation-extension .foundation-drawing .place-label { font-size: 28px; }
+.foundation-extension .foundation-drawing text { font-size: 32px; }
+/* Keep the existing add/remove code in the drawing lane, above the costs. */
+#array-end .composition .scene-code { top: 420px; bottom: auto; }
 /* === CHROME: unscaled controls, accessible dialogs and local presenter notes === */
 button, select { min-width: 44px; min-height: 44px; font: 14px var(--sans); padding: 8px 12px; border: 1px solid var(--cyan); background: var(--stage-bg); color: var(--text); border-radius: 4px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

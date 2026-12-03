@@ -214,6 +214,54 @@ function checkBeginnerDiagrams() {
   }
   return failures;
 }
+// Foundations: visible definitions must survive the unopened prediction gate,
+// and every new layout keeps actual glyphs inside its authored stage.
+function checkFoundationCopy() {
+  const slide = document.querySelector('.slide.active');
+  const failures = [];
+  const definition = slide.querySelector('.structure-definition');
+  const stage = slide.getBoundingClientRect();
+  const scale = stage.width / 1920;
+  if (definition) {
+    for (let node = definition; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) < 1) failures.push('definition not painted before prediction');
+    }
+    const range = document.createRange(); range.selectNodeContents(definition);
+    const box = range.getBoundingClientRect();
+    if (parseFloat(getComputedStyle(definition).fontSize) < 27 || box.left < stage.left || box.right > stage.right) failures.push('definition not legible/in stage');
+    for (const selector of ['h2', '.eyebrow', '[data-prediction-prompt]', '.motion-scene', '.structure-badge']) {
+      const other = slide.querySelector(selector).getBoundingClientRect();
+      if (Math.min(box.right, other.right) > Math.max(box.left, other.left) + scale && Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top) + scale) failures.push('definition overlaps ' + selector);
+    }
+  }
+  if (slide.classList.contains('foundation-extension') || definition || slide.id === 'array-end') {
+    const heading = slide.querySelector('.slide-heading').getBoundingClientRect();
+    const scene = slide.querySelector('.motion-scene').getBoundingClientRect();
+    if (heading.bottom > scene.top + scale) failures.push('foundation heading overlaps drawing');
+    for (const element of slide.querySelectorAll('.structure-definition, .explanation, .diagram-caption, .lead')) {
+      if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1) failures.push('foundation text overflows: ' + element.className);
+      const range = document.createRange(); range.selectNodeContents(element);
+      const box = range.getBoundingClientRect();
+      if (box.left < stage.left || box.right > stage.right || box.bottom > stage.bottom) failures.push('foundation glyph outside stage');
+    }
+  }
+  if (slide.id === 'array-end') {
+    const code = slide.querySelector('.scene-code').getBoundingClientRect();
+    for (const element of slide.querySelectorAll('.diagram-caption, .costs')) {
+      const box = element.getBoundingClientRect();
+      if (Math.min(code.right, box.right) > Math.max(code.left, box.left) + scale && Math.min(code.bottom, box.bottom) > Math.max(code.top, box.top) + scale) failures.push('array-end code overlaps size/capacity evidence');
+    }
+  }
+  if (slide.id === 'array-java-dimensions') {
+    const building = slide.querySelector('[data-motion-id="dimension-building"] path').getBoundingClientRect();
+    const floor = slide.querySelector('[data-motion-id="dimension-floor"] path').getBoundingClientRect();
+    const room = slide.querySelector('[data-motion-id="dimension-room"] rect').getBoundingClientRect();
+    if (room.top <= building.top || room.bottom >= floor.top || room.left <= building.left || room.right >= building.right) failures.push('room 2 outside selected floor 1');
+  }
+  return failures;
+}
+const foundationProbe = `failures.push(...(${checkFoundationCopy.toString()})());`;
 const diagramProbe = `failures.push(...(${checkBeginnerDiagrams.toString()})());`;
 const shopProbe = `failures.push(...(${checkShopThread.toString()})());`;
 const progressProbe = `failures.push(...(${checkProgressRail.toString()})());`;
@@ -224,7 +272,8 @@ console.log(`Retained visual evidence: ${screenshots}`);
 // Resolve positions from source: inserting a teaching beat cannot silently retarget a check.
 const slideIds = [...assets.slides.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(match => match[1]);
 // Explicit named cases guard coverage even if a scene is accidentally removed.
-const requiredMotionCases = ['tree-phonebook', 'tree-order', 'tree-insert', 'tree-inorder', 'tree-height', 'heap-tournament', 'heap-layout', 'heap-insert', 'heap-extract', 'heap-build', 'heap-search-error', 'graph-metro', 'graph-storage', 'graph-bfs', 'graph-path', 'graph-dfs', 'graph-shortest-error', 'graph-visited-error', 'decision-positions', 'decision-networks', 'decision-guide', 'closing'];
+const foundationIds = ['memory-cells', 'array-dimensions', 'array-java-dimensions', 'list-variants', 'list-circular'];
+const requiredMotionCases = [...foundationIds, 'tree-phonebook', 'tree-order', 'tree-insert', 'tree-inorder', 'tree-height', 'heap-tournament', 'heap-layout', 'heap-insert', 'heap-extract', 'heap-build', 'heap-search-error', 'graph-metro', 'graph-storage', 'graph-bfs', 'graph-path', 'graph-dfs', 'graph-shortest-error', 'graph-visited-error', 'decision-positions', 'decision-networks', 'decision-guide', 'closing'];
 const failedCases = [];
 const virtualTimeBudget = 20000;
 let passedCases = 0;
@@ -248,7 +297,7 @@ for (const [name, slide, reduced, immersive, size, predictionView] of [...slideI
   ])),
   // Desktop headless Chrome clamps innerWidth to 500; narrower screenshots crop,
   // so use an actual 500px phone-sized viewport rather than claiming 390px proof.
-  ...(id.startsWith('complexity') ? [[id + '-phone', index + 1, false, false, '500,844', false]] : []),
+  ...((id.startsWith('complexity') || foundationIds.includes(id) || openerIds.includes(id) || id === 'array-end') ? [[id + '-phone', index + 1, false, false, '500,844', false]] : []),
   ...(openerIds.includes(id) ? [false, true].map(reduced => [
     id + '-prediction' + (reduced ? '-reduced' : ''), index + 1, reduced, false, '1280,720', true,
   ]) : []),
@@ -462,6 +511,7 @@ try {
   ${progressProbe}
   ${shopProbe}
   ${diagramProbe}
+  ${foundationProbe}
   const bounds = activeSlide.getBoundingClientRect();
   const stageScale = bounds.width / 1920;
   if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
@@ -549,6 +599,7 @@ if (opener) {
       if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
     }
     ${shopProbe}
+    ${foundationProbe}
     if (!prompt || getComputedStyle(prompt).visibility !== 'visible') failures.push('prediction prompt missing');
     const painted = element => {
       for (let node = element; node && node !== opener; node = node.parentElement) {
@@ -618,6 +669,7 @@ for (const animation of activeSlide.getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
 }
 ${shopProbe}
+${foundationProbe}
 if (activeSlide.id.startsWith('complexity')) {
   for (const card of activeSlide.querySelectorAll('.motion-node')) {
     if (card.scrollWidth > card.clientWidth || card.scrollHeight > card.clientHeight) failures.push('Big O text overflows its card');

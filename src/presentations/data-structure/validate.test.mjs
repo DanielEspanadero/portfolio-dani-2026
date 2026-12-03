@@ -253,7 +253,8 @@ test('Big O foundation teaches four growth bounds before any structure', () => {
   const ids = sections.map(section => section.match(/id="([^"]+)"/)[1]);
   const intro = ['complexity', 'complexity-constant', 'complexity-logarithmic', 'complexity-linear', 'complexity-quadratic', 'complexity-cautions'];
   assert.deepEqual(ids.slice(4, 10), intro);
-  assert.equal(ids[10], 'array-drawers');
+  assert.equal(ids[10], 'memory-cells');
+  assert.equal(ids[11], 'array-drawers');
   const text = id => sections[ids.indexOf(id)]?.replace(/<[^>]+>/g, ' ');
   for (const [notation, name] of [['O(1)', 'Constante'], ['O(log n)', 'Logarítmica'], ['O(n)', 'Lineal'], ['O(n²)', 'Cuadrática']]) {
     assert.ok(text('complexity').includes(notation));
@@ -286,6 +287,83 @@ test('introductory slide identities and the first five numeric hash positions re
   assert.deepEqual(ids.slice(0, 5), ['cover', 'foundation-backpack', 'why-structure', 'chapter-map', 'complexity']);
   // The shared player exposes numeric hashes, not section-ID deep links.
   assert.match(read('../shared/player.js'), /const value = \/\^#\\d\+\$\//);
+});
+
+// Foundations enhancement: source-visible teaching contracts, not presenter-only copy.
+const foundationSlide = id => {
+  const section = motionSections().find(section => section.includes(`id="${id}"`));
+  assert.ok(section, `missing slide ${id}`);
+  return section;
+};
+const teachingCopy = id => foundationSlide(id).replace(/data-notes="[^"]*"/, '').replace(/<[^>]+>/g, ' ');
+
+test('foundations memory: bytes, illustrative addresses and Java reference caveat', () => {
+  const text = teachingCopy('memory-cells');
+  assert.match(text, /memoria.*direcciones/i);
+  assert.match(text, /varios bytes/);
+  assert.match(text, /int.*4 bytes/);
+  for (const address of ['1000', '1004', '1008', '1012']) assert.ok(text.includes(address));
+  for (const index of ['índice 0', 'índice 1', 'índice 2', 'índice 3']) assert.ok(text.includes(index));
+  assert.match(text, /1000 \+ 2 × 4 = 1008/);
+  assert.match(text, /simplificado.*ilustrativas/i);
+  assert.match(text, /Java no expone.*direcciones/);
+  assert.match(text, /referencia.*nodo/);
+  assert.doesNotMatch(text, /stack|heap|recolector/i);
+});
+
+test('foundations dimensions: independent axes, Java rows and bounded-dimensional access', () => {
+  const text = teachingCopy('array-dimensions');
+  for (const term of ['1D', '2D', 'temperaturas', 'tablero', 'temperaturas[2]', 'tablero[1][2]', 'fijo 2D']) assert.ok(text.includes(term), term);
+  assert.match(text, /dimensiones.*tamaño.*independientes/i);
+  const java = teachingCopy('array-java-dimensions');
+  for (const term of ['3D', 'edificio', 'planta', 'habitación', 'habitaciones[0][1][2]', 'arrays de arrays', 'distinta longitud', 'contigua', 'O(filas × columnas)', 'O(n²)', 'O(1)']) assert.ok(java.includes(term), term);
+  assert.match(java, /cada índice.*dimensión/i);
+  assert.match(java, /número fijo de dimensiones/);
+  assert.match(java, /solo.*n × n/);
+});
+
+test('foundations size: fixed mutable int array versus managed dynamic backing array', () => {
+  const text = teachingCopy('array-end');
+  for (const term of ['int[]', 'longitud fija', 'valores mutables', 'ArrayList', 'array interno', 'copia', 'O(1)', 'O(n)', 'amortizado']) assert.ok(text.includes(term), term);
+  const section = foundationSlide('array-end');
+  assert.match(section, /values.add\(9\);[\s\S]*values.remove\(values.size\(\) - 1\);/);
+  assert.match(section, /tamaño 3, capacidad 4/);
+});
+
+test('foundations links: simple, double and circular are distinct properties', () => {
+  const variants = teachingCopy('list-variants');
+  for (const term of ['Simple', 'Doble', 'next', 'prev', 'ambas direcciones', 'referencia extra', 'O(1)', 'O(n)', 'vecinos', 'extremos']) assert.ok(variants.includes(term), term);
+  const circular = teachingCopy('list-circular');
+  for (const term of ['simple o doble', 'cola', 'cabeza', 'null', 'parada explícita']) assert.ok(circular.includes(term), term);
+  assert.match(foundationSlide('list-circular'), /<path[^>]+class="[^"]*circular-return/);
+  // Preserve the singly-linked predecessor condition and primary lesson.
+  assert.match(teachingCopy('list-costs'), /anterior conocido/);
+  assert.match(foundationSlide('list-layout'), /Node next;/);
+});
+
+test('foundations definitions: nine concise visible sentences precede prediction gates', () => {
+  const definitions = {
+    'array-drawers': /posiciones.*índice/,
+    'list-necklace': /nodos.*referencias/,
+    'stack-plates': /LIFO.*mismo extremo/,
+    'queue-supermarket': /FIFO.*extremos opuestos/,
+    'priority-triage': /mayor prioridad.*llegada/,
+    'hash-lockers': /clave.valor.*hash.*cubeta.*colisiones/,
+    'tree-phonebook': /raíz.*padres.*hijos/,
+    'heap-tournament': /árbol binario completo.*mínimo o máximo.*raíz.*ordenado/,
+    'graph-metro': /vértices.*aristas/,
+  };
+  for (const [id, meaning] of Object.entries(definitions)) {
+    const section = foundationSlide(id);
+    const definition = section.match(/<p class="structure-definition">([^<]+)<\/p>/);
+    assert.ok(definition, `${id}: visible definition missing`);
+    assert.match(definition[1], meaning, id);
+    assert.ok(definition[1].split(/\s+/).length <= 30, id);
+    assert.ok(section.indexOf(definition[0]) < section.indexOf('data-prediction-prompt'), id);
+    assert.doesNotMatch(definition[0], /data-step|data-prediction-answer/);
+  }
+  assert.match(teachingCopy('priority-bridge'), /heap.*implementación/i);
+  assert.match(teachingCopy('tree-phonebook'), /BST.*subtipo/);
 });
 
 // Minimal public DOM facade: events and visible copy, not implementation storage.
