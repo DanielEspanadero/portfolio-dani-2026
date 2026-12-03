@@ -235,6 +235,7 @@ const openerIds = [...assets.slides.matchAll(/<section class="slide chapter-open
 const interactionCases = [
   ['record-repeat', 'array-search'], ['record-gate', 'array-drawers'],
   ['record-freeze', 'array-search'], ['record-keys', 'array-search'],
+  ['record-reduced', 'array-search'],
   ['decision-positions-key', 'decision-positions'], ['decision-networks-key', 'decision-networks'],
   ['decision-mouse', 'decision-positions'], ['decision-reduced', 'decision-networks'],
   ['decision-cursor', 'decision-positions'],
@@ -245,10 +246,13 @@ for (const [name, slide, reduced, immersive, size, predictionView] of [...slideI
     id + (immersive ? '-immersive' : '') + (reduced ? '-reduced' : ''),
     index + 1, reduced, immersive, '1280,720', false,
   ])),
+  // Desktop headless Chrome clamps innerWidth to 500; narrower screenshots crop,
+  // so use an actual 500px phone-sized viewport rather than claiming 390px proof.
+  ...(id.startsWith('complexity') ? [[id + '-phone', index + 1, false, false, '500,844', false]] : []),
   ...(openerIds.includes(id) ? [false, true].map(reduced => [
     id + '-prediction' + (reduced ? '-reduced' : ''), index + 1, reduced, false, '1280,720', true,
   ]) : []),
-]), ...interactionCases.map(([name, id]) => [name, slideIds.indexOf(id) + 1, name === 'decision-reduced', false, '1280,720', false])]) {
+]), ...interactionCases.map(([name, id]) => [name, slideIds.indexOf(id) + 1, ['decision-reduced', 'record-reduced'].includes(name), false, '1280,720', false])]) {
   if (process.env.ONLY_CASE && name !== process.env.ONLY_CASE) continue;
   selectedCases++;
   // Keep this branch entirely synchronous: immersive motion can starve Chrome's
@@ -272,8 +276,20 @@ try {
   const check = (condition, message) => { if (!condition) failures.push(message); };
   const hash = location.hash, historyLength = history.length;
   const name = ${JSON.stringify(name)};
+  const replay = document.getElementById('motion-replay');
+  check(replay?.textContent === 'Repetir animación' && replay.getAttribute('aria-keyshortcuts') === 'R' && !document.getElementById('deck').contains(replay), 'missing accessible external replay button');
+  if (name === 'record-reduced') {
+    const final = snapshot();
+    check(beat() === chips().length - 1, 'reduced entry not final');
+    replay.click(); key('r'); await wait(3000);
+    check(snapshot() === final, 'reduced replay changed final state');
+    check(!slide.getAnimations({subtree:true}).some(a => a.playState === 'running'), 'reduced replay animating');
+    check(nodes.every(node => getComputedStyle(node).transitionDuration === '0s') && getComputedStyle(scene.querySelector('.motion-cursor')).transitionDuration === '0s', 'reduced transitions not disabled');
+  }
   if (name === 'record-repeat' || name === 'record-gate') {
     if (name === 'record-gate') {
+      check(replay.disabled, 'prediction replay available before reveal');
+      replay.click();
       key('r'); await wait(1800);
       check(beat() === -1 && !scene.querySelector('.is-visiting, .is-active, .is-moved'), 'R bypassed unanswered prediction');
       check(getComputedStyle(scene.querySelector('[data-prediction-answer]')).visibility === 'hidden', 'R painted gated answer');
@@ -283,8 +299,16 @@ try {
     const sequence = [snapshot()];
     check(beat() === 0, 'R did not start at first beat');
     for (let i = 1; i < chips().length; i++) { await wait(810); sequence.push(snapshot()); check(beat() === i, 'first sequence out of order'); }
-    key('r'); await wait(0);
-    check(snapshot() === sequence[0], 'R did not restore initial visible pose');
+    const final = snapshot();
+    await wait(3000);
+    check(snapshot() === final && beat() === chips().length - 1, 'completed run looped instead of holding final state');
+    slide.classList.add('playback-observer-probe'); await wait(0);
+    Object.defineProperty(document, 'hidden', {configurable:true, value:true}); document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', {configurable:true, value:false}); document.dispatchEvent(new Event('visibilitychange'));
+    await wait(900); check(snapshot() === final, 'observer/visibility restarted completed run');
+    check(!replay.disabled && getComputedStyle(replay).visibility === 'visible' && replay.getBoundingClientRect().height >= 44, 'revealed replay not visible/usable');
+    replay.click(); await wait(0);
+    check(snapshot() === sequence[0], 'button did not restore initial visible pose');
     for (let i = 1; i < chips().length; i++) { await wait(810); check(snapshot() === sequence[i], 'repeat sequence differs at beat ' + i); }
     check(location.hash === hash && history.length === historyLength, 'R touched navigation/history');
   }
@@ -340,10 +364,10 @@ try {
     key('r'); await wait(0);
     const sequence = [];
     // Check both the membership cut and the settled pose at EVERY beat, then
-    // the automatic reset. Do not finish transitions before the first check:
+    // the held final state. Do not finish transitions before the first check:
     // that used to hide a live-looking departed item behind correct markers.
     for (let i = 0; i < 5; i++) {
-      check(beat() === i % 4, 'queue beat/reset out of order: ' + i);
+      check(beat() === Math.min(i, 3), 'queue beat/final out of order: ' + i);
       failures.push(...(${checkBeginnerDiagrams.toString()})());
       const live = [...scene.querySelectorAll('.queue-item')].filter(item => !item.classList.contains('is-removed') && (!item.classList.contains('queue-incoming') || item.classList.contains('is-moved'))).map(item => item.textContent.trim());
       sequence.push(live.join(','));
@@ -351,7 +375,7 @@ try {
       failures.push(...(${checkBeginnerDiagrams.toString()})());
       if (i < 4) await wait(i === 3 ? 1310 : 110);
     }
-    check(sequence.join('|') === '8,3,5|3,5|3,5|3,5,7|8,3,5', 'queue contents across loop/reset disagree');
+    check(sequence.join('|') === '8,3,5|3,5|3,5|3,5,7|3,5,7', 'queue contents across one run/final disagree');
     // Leave the requested public beat frozen for the 1280x720 screenshot.
     key('r'); await wait(name === 'queue-dequeue' ? 810 : 2410); key('p');
     failures.push(...(${checkBeginnerDiagrams.toString()})());
@@ -505,6 +529,9 @@ if (${immersive}) {
 started.textContent = 'waiting for fonts';
 await document.fonts.ready;
 started.textContent = 'checking geometry';
+// --window-size includes platform chrome; require the intended width and portrait
+// geometry, not an exact innerHeight equal to the outer screenshot height.
+if (${JSON.stringify(name)}.endsWith('-phone') && (innerWidth !== 500 || innerHeight <= innerWidth)) failures.push('phone viewport mismatch: ' + innerWidth + 'x' + innerHeight);
 // Paint assertions inspect the settled frame, not the player's entry fade.
 for (const animation of document.querySelector('.slide.active').getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
@@ -591,6 +618,11 @@ for (const animation of activeSlide.getAnimations({subtree: true})) {
   if (animation.effect.getTiming().iterations !== Infinity) animation.finish();
 }
 ${shopProbe}
+if (activeSlide.id.startsWith('complexity')) {
+  for (const card of activeSlide.querySelectorAll('.motion-node')) {
+    if (card.scrollWidth > card.clientWidth || card.scrollHeight > card.clientHeight) failures.push('Big O text overflows its card');
+  }
+}
 const bounds = activeSlide.getBoundingClientRect();
 const deckBounds = document.getElementById('deck').getBoundingClientRect();
 if (Math.abs(bounds.width / bounds.height - 16/9) > .001) failures.push('aspect ratio');
@@ -661,7 +693,8 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
     const snapshot = () => [...motion.querySelectorAll('[data-motion-id]')].map(node => node.className.baseVal ?? node.className).join('|');
     const before = snapshot();
     await new Promise(resolve => setTimeout(resolve, 950));
-    if (${reduced} ? snapshot() !== before : snapshot() === before) failures.push('motion class timing');
+    const wasFinal = motion.querySelector('[data-motion-step]:last-child')?.classList.contains('is-current');
+    if (${reduced} ? snapshot() !== before : snapshot() === before && !wasFinal) failures.push('motion class timing');
     const scene = motion.getBoundingClientRect();
     if (motion.matches('.motion-scene')) {
       const drawing = motion.querySelector('svg, .array, .motion-rail, .branch-scene, .descent-rail, .inorder-scene, .degenerate-chain, .build-states, .index-tree, .swap-tree, .metro-map, .wave-levels, .decision-rail, table');
@@ -699,9 +732,15 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
         if (Math.min(x.rect.right, y.rect.right) - Math.max(x.rect.left, y.rect.left) > 1 && Math.min(x.rect.bottom, y.rect.bottom) - Math.max(x.rect.top, y.rect.top) > 1) failures.push('text collision: ' + x.text + ' / ' + y.text);
       }
       };
+      // Replay explicitly so geometry still covers EVERY beat after one-run
+      // playback; prior timing checks may already have reached the final state.
+      if (!${reduced}) {
+        document.getElementById('motion-replay').click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
       checkLabels();
       if (!${reduced}) {
-        // Visit a complete loop, including retained move states and backtracking.
+        // Visit one complete run, including retained moves and final-state hold.
         // Timed motion sampling is also a per-slide behaviour, already covered by the
         // windowed case. Under immersive mode Chrome stops advancing virtual time while
         // this scene animates, so the samples never fire; the immersive concern here is
@@ -713,7 +752,7 @@ for (const motion of activeSlide.querySelectorAll('[data-motion]')) {
         }
         }
       }
-      if (!${reduced} && (activeSlide.matches('#heap-layout, #queue-model') || motion.querySelector('.array')) && observedBeats.size !== motion.querySelectorAll('[data-motion-step]').length) failures.push('beginner checks did not observe every loop beat');
+      if (!${reduced} && (activeSlide.matches('#heap-layout, #queue-model') || motion.querySelector('.array')) && observedBeats.size !== motion.querySelectorAll('[data-motion-step]').length) failures.push('beginner checks did not observe every scripted beat');
     }
     if (scene.width * scene.height < bounds.width * bounds.height * .40) failures.push('scene area below 40%: ' + Math.round(scene.width * scene.height / (bounds.width * bounds.height) * 100) + '%');
     const current = motion.querySelector('[data-motion-step].is-current');

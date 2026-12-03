@@ -5,6 +5,7 @@ import { renderPresentation } from './render.mjs';
 import { inlineModules } from '../software-factory/inline-modules.mjs';
 import { initPresenterNotes } from './notes.mjs';
 import { initStructureProgress } from './progress.mjs';
+import { initDiagramMotion } from './motion.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -22,7 +23,8 @@ test('online and offline preserve identical inline assets and shared shell SEO',
     for (const key of ['og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description']) assert.ok(html.includes(key));
     assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+rel="stylesheet"/);
     assert.doesNotMatch(controller, /^import\b|^export\s/gm);
-    assert.match(html, /N notas · R repetir · P pausar · 1–4 elegir en el cierre/);
+    assert.match(html, /N notas · R repetir animación · P pausar\/reanudar · 1–4 elegir en el cierre/);
+    assert.match(html, /Una reproducción por entrada; conserva el estado final\. Sin reproducción automática con movimiento reducido\./);
   }
   assert.ok(controller.includes("rail.id = 'structure-progress'"), 'offline includes runtime progress module');
   const wiring = read('./document.ts');
@@ -134,7 +136,7 @@ test('shop thread states one requirement per chapter and answers it on its closi
   }
 });
 
-test('each reworked teaching slide has a looping diagram', () => {
+test('each reworked teaching slide has a scripted diagram', () => {
   for (const section of motionSections().filter(section => motionChapters.some(chapter => section.includes(`data-chapter="${chapter}"`)))) {
     assert.match(section, /data-motion="[^"]+"/, section.match(/id="([^"]+)"/)[1]);
   }
@@ -246,6 +248,46 @@ test('array access and search retain contiguous indexed cells and their original
   }
 });
 
+test('Big O foundation teaches four growth bounds before any structure', () => {
+  const sections = motionSections();
+  const ids = sections.map(section => section.match(/id="([^"]+)"/)[1]);
+  const intro = ['complexity', 'complexity-constant', 'complexity-logarithmic', 'complexity-linear', 'complexity-quadratic', 'complexity-cautions'];
+  assert.deepEqual(ids.slice(4, 10), intro);
+  assert.equal(ids[10], 'array-drawers');
+  const text = id => sections[ids.indexOf(id)]?.replace(/<[^>]+>/g, ' ');
+  for (const [notation, name] of [['O(1)', 'Constante'], ['O(log n)', 'Logarítmica'], ['O(n)', 'Lineal'], ['O(n²)', 'Cuadrática']]) {
+    assert.ok(text('complexity').includes(notation));
+    assert.ok(text('complexity').includes(name));
+  }
+  assert.match(text('complexity'), /límite superior.*crecimiento/);
+  assert.match(text('complexity'), /n.*número de elementos/);
+  assert.match(text('complexity-constant'), /10.*10\.000/);
+  assert.match(text('complexity-constant'), /sin revisar los anteriores/);
+  assert.match(text('complexity-logarithmic'), /ordenados.*acceso eficiente.*centro/);
+  assert.match(text('complexity-logarithmic'), /1.*100/);
+  assert.match(text('complexity-linear'), /principio.*final.*no aparece/s);
+  assert.match(text('complexity-linear'), /peor caso.*O\(n\)/);
+  assert.match(text('complexity-linear'), /para cada nombre en alumnos:[\s\S]*devolver «Encontrada»[\s\S]*devolver «No encontrada»/);
+  assert.match(text('complexity-quadratic'), /100\s+10 × 10/);
+  assert.match(text('complexity-quadratic'), /10\.000\s+100 × 100/);
+  assert.match(text('complexity-quadratic'), /×10.*×100/);
+  assert.match(text('complexity-cautions'), /O\(1\) no significa.*una sola operación/);
+  assert.match(text('complexity-cautions'), /Insertar.*buscar.*estructura.*procedimiento/s);
+  for (const id of intro) {
+    const section = sections[ids.indexOf(id)];
+    assert.match(section, /data-chapter="Fundamentos"/);
+    const words = section.match(/data-notes="([^"]+)"/)[1].trim().split(/\s+/).length;
+    assert.ok(words >= 60 && words <= 110, `${id}: ${words} note words`);
+  }
+});
+
+test('introductory slide identities and the first five numeric hash positions remain stable', () => {
+  const ids = motionSections().map(section => section.match(/id="([^"]+)"/)[1]);
+  assert.deepEqual(ids.slice(0, 5), ['cover', 'foundation-backpack', 'why-structure', 'chapter-map', 'complexity']);
+  // The shared player exposes numeric hashes, not section-ID deep links.
+  assert.match(read('../shared/player.js'), /const value = \/\^#\\d\+\$\//);
+});
+
 // Minimal public DOM facade: events and visible copy, not implementation storage.
 class Element {
   constructor() { this.children = []; this.listeners = {}; this.open = false; this.dataset = {}; }
@@ -352,4 +394,151 @@ test('progress keeps eight ordered labels, expands only the current name and dis
 
 test('notes safely skip a page without a player host', () => {
   assert.doesNotThrow(() => initPresenterNotes({ querySelector: () => null }));
+});
+
+// Deterministic browser-thread clock: exercise public keys, clicks, media and
+// player-owned DOM mutations; inspect painted classes and pending timer work.
+function motionFixture({ reduced = false, gated = false, decision = false } = {}) {
+  const original = globalThis.MutationObserver;
+  let observe;
+  globalThis.MutationObserver = class { constructor(callback) { observe = callback; } observe() {} };
+  const element = () => {
+    const node = new Element();
+    const classes = new Set();
+    node.classList = {
+      contains: name => classes.has(name),
+      add: (...names) => names.forEach(name => classes.add(name)),
+      remove: (...names) => names.forEach(name => classes.delete(name)),
+      toggle(name, force) { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); },
+    };
+    node.style = {};
+    node.getBoundingClientRect = () => ({ left: 0, top: 100, right: 100, bottom: 200, width: 100, height: 100 });
+    node.offsetWidth = 100;
+    node.getAnimations = () => [];
+    node.matches = () => false;
+    node.hasAttribute = name => name === 'data-slide';
+    return node;
+  };
+  const doc = element(), deck = element(), host = element(), slide = element(), block = element(), reveal = element();
+  slide.id = decision ? 'decision-positions' : 'array-search';
+  slide.classList.add('active');
+  if (gated) reveal.classList.add('step-pending');
+  const nodes = Array.from({ length: 4 }, (_, i) => { const n = element(); n.dataset.motionId = String(i); return n; });
+  const steps = nodes.map((_, i) => { const s = element(); s.dataset.motionStep = String(i); s.textContent = 'Paso ' + i; s.replaceWith = button => { steps[i] = button; }; return s; });
+  block.closest = () => slide;
+  block.querySelector = () => gated ? reveal : null;
+  block.querySelectorAll = selector => selector === '[data-motion-id]' ? nodes : steps;
+  deck.querySelectorAll = () => [block];
+  doc.querySelector = selector => selector === '#deck' ? deck : selector === '.toolbar-actions' ? host : doc.dialog;
+  doc.createElement = () => element();
+  let now = 0, serial = 0;
+  const timers = new Map();
+  const preference = element(); preference.matches = reduced;
+  const win = {
+    matchMedia: () => preference, performance: { now: () => now },
+    setTimeout(callback, delay) { const id = ++serial; timers.set(id, { callback, at: now + delay }); return id; },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  initDiagramMotion(doc, win);
+  return {
+    doc, host, slide, reveal, block, nodes, steps, preference,
+    beat: () => steps.findIndex(step => step.classList.contains('is-current')),
+    pending: () => timers.size,
+    key(value, target) { const event = key(value, target); doc.fire('keydown', event); return event; },
+    mutate() { observe([{ target: slide }]); },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next || next[1].at > end) break;
+        now = next[1].at; timers.delete(next[0]); next[1].callback();
+      }
+      now = end;
+    },
+    cleanup() { globalThis.MutationObserver = original; },
+  };
+}
+
+test('motion one-run holds final state with no scheduled loop, including observer and visibility changes', () => {
+  const f = motionFixture();
+  try {
+    assert.equal(f.beat(), 0);
+    f.advance(2400);
+    assert.equal(f.beat(), 3);
+    assert.equal(f.pending(), 0, 'completed motion must not schedule a recurring loop');
+    f.advance(10000); f.mutate();
+    f.doc.hidden = true; f.doc.fire('visibilitychange');
+    f.doc.hidden = false; f.doc.fire('visibilitychange');
+    assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+  } finally { f.cleanup(); }
+});
+
+test('motion replay button and R restart only available active scenes; reentry runs fresh', () => {
+  const f = motionFixture();
+  try {
+    const button = f.host.children.find(node => node.id === 'motion-replay');
+    assert.ok(button, 'visible replay control belongs to external player chrome');
+    assert.equal(button.textContent, 'Repetir animación');
+    assert.equal(button['aria-keyshortcuts'], 'R');
+    assert.equal(button.disabled, false);
+    f.advance(2400); button.fire('click'); assert.equal(f.beat(), 0);
+    f.advance(2400); assert.equal(f.key('r').defaultPrevented, true); assert.equal(f.beat(), 0);
+    f.slide.classList.remove('active'); f.mutate();
+    assert.equal(button.disabled, true); assert.equal(f.pending(), 0);
+    assert.equal(f.key('r').defaultPrevented, undefined);
+    button.fire('click'); assert.equal(f.pending(), 0);
+    f.slide.classList.add('active'); f.mutate(); assert.equal(f.beat(), 0);
+    f.advance(800); assert.equal(f.beat(), 1);
+  } finally { f.cleanup(); }
+});
+
+test('motion prediction gate blocks replay until reveal and resets on player reverse', () => {
+  const f = motionFixture({ gated: true });
+  try {
+    const button = f.host.children.find(node => node.id === 'motion-replay');
+    assert.ok(button); assert.equal(button.disabled, true);
+    assert.equal(f.key('r').defaultPrevented, undefined);
+    button.fire('click'); f.advance(5000); assert.equal(f.beat(), -1); assert.equal(f.pending(), 0);
+    f.reveal.classList.remove('step-pending'); f.mutate(); assert.equal(f.beat(), 0);
+    assert.equal(button.disabled, false);
+    f.advance(2400); assert.equal(f.beat(), 3);
+    f.reveal.classList.add('step-pending'); f.mutate(); assert.equal(f.beat(), -1);
+    f.reveal.classList.remove('step-pending'); f.mutate(); assert.equal(f.beat(), 0);
+  } finally { f.cleanup(); }
+});
+
+test('motion reduced preference settles final state without timers, even on replay or preference changes', () => {
+  const f = motionFixture({ reduced: true });
+  try {
+    assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+    f.key('r'); assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+    f.host.children.find(node => node.id === 'motion-replay').fire('click');
+    assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+    f.preference.matches = false; f.preference.fire('change');
+    assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+    f.key('r'); f.advance(800); assert.equal(f.beat(), 1);
+    f.preference.matches = true; f.preference.fire('change');
+    assert.equal(f.beat(), 3); assert.equal(f.pending(), 0);
+  } finally { f.cleanup(); }
+});
+
+test('motion preserves P remaining time, visibility suspension and decision keys/clicks', () => {
+  const f = motionFixture({ decision: true });
+  try {
+    f.advance(300); f.key('p'); f.advance(1800); assert.equal(f.beat(), 0); assert.equal(f.pending(), 0);
+    f.key('p'); f.advance(500); assert.equal(f.beat(), 1);
+    f.doc.hidden = true; f.doc.fire('visibilitychange'); f.advance(1800); assert.equal(f.beat(), 1);
+    f.doc.hidden = false; f.doc.fire('visibilitychange'); f.advance(800); assert.equal(f.beat(), 2);
+    f.key('2'); assert.equal(f.beat(), 1); assert.equal(f.steps[1]['aria-pressed'], 'true');
+    assert.equal(f.nodes.filter(n => n.classList.contains('is-selected')).length, 1);
+    f.advance(5000); assert.equal(f.beat(), 1); assert.equal(f.pending(), 0);
+    f.steps[3].fire('click'); assert.equal(f.beat(), 3); assert.equal(f.steps[3]['aria-pressed'], 'true');
+    f.key('r'); assert.equal(f.beat(), 0);
+    assert.ok(f.steps.every(step => step['aria-pressed'] === 'false'));
+    f.advance(2400); f.key('p'); f.key('p'); assert.equal(f.pending(), 0, 'P cannot restart a completed run');
+    f.doc.dialog = { open: true }; assert.equal(f.key('r').defaultPrevented, undefined);
+    f.doc.dialog = null;
+    assert.equal(f.key('r', { closest: () => true }).defaultPrevented, undefined);
+    assert.equal(f.beat(), 3);
+  } finally { f.cleanup(); }
 });
